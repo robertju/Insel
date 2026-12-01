@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Inselsiedler">
+<meta name="theme-color" content="#24779f">
+<title>Inselsiedler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d1d2b;--paper:#fff8e7;--yellow:#ffd23f;--sea:#3aa6d6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;position:fixed;inset:0;width:100%;-webkit-text-size-adjust:100%;background:#2f8fc4;font-family:Fredoka,"Comic Sans MS",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100%;height:var(--vh,100dvh);max-width:900px;margin:0 auto}
+#players{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;padding:calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 4px calc(6px + env(safe-area-inset-left));background:#24779f;border-bottom:3px solid var(--ink)}
+.pl{background:var(--paper);border:2.5px solid var(--ink);border-radius:10px;padding:3px 5px;box-shadow:2px 2px 0 var(--ink);font-size:11px;line-height:1.25;position:relative;transition:transform .2s}
+.pl.active{transform:translateY(-2px);background:#fff;box-shadow:2px 4px 0 var(--ink),0 0 0 3px var(--yellow)}
+.pl .pn{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.pl .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);border:2px solid var(--ink);margin-right:3px;vertical-align:-1px}
+.pl .ps{white-space:nowrap;overflow:hidden;letter-spacing:-.2px}.pl .ps b{font-family:Bangers,Fredoka;font-size:17px;letter-spacing:.5px}
+.pl .pb span{opacity:.55;margin-right:3px;white-space:nowrap}
+.pl .pb span.on{opacity:1;font-weight:700;background:var(--yellow);border-radius:5px;padding:0 2px}
+#boardWrap{flex:1;position:relative;min-height:200px;overflow:hidden}
+#board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#toast{position:absolute;left:50%;top:10px;transform:translateX(-50%) scale(.9);background:var(--yellow);border:3px solid var(--ink);border-radius:14px;padding:6px 14px;font-weight:700;box-shadow:3px 3px 0 var(--ink);opacity:0;pointer-events:none;transition:all .2s;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+#toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+#dice{position:absolute;right:10px;bottom:10px;display:flex;gap:6px}
+.die{width:38px;height:38px;background:#fff;border:3px solid var(--ink);border-radius:9px;box-shadow:3px 3px 0 var(--ink);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:4px}
+.die i{width:7px;height:7px;border-radius:50%;background:var(--ink);place-self:center;visibility:hidden}
+.die i.on{visibility:visible}
+.die.red i{background:#d62d20}
+.die.shake{animation:shake .12s linear infinite}
+@keyframes shake{0%{transform:rotate(-12deg) translateY(-3px)}50%{transform:rotate(10deg) translateY(2px)}100%{transform:rotate(-12deg) translateY(-3px)}}
+#sum{position:absolute;right:104px;bottom:14px;font-family:Bangers;font-size:30px;color:#fff;-webkit-text-stroke:1.5px var(--ink);text-shadow:2px 2px 0 var(--ink)}
+#tools{position:absolute;left:8px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.ib{width:36px;height:36px;border-radius:50%;border:3px solid var(--ink);background:var(--paper);box-shadow:2px 2px 0 var(--ink);font-size:17px;display:grid;place-items:center;cursor:pointer;padding:0}
+#log{background:#1b5d80;color:#e9f6ff;font-size:12px;padding:4px 8px;height:40px;overflow-y:auto;border-top:3px solid var(--ink);line-height:1.35}
+#log div:first-child{color:#fff;font-weight:700}
+footer{background:#f6e7c1;border-top:3px solid var(--ink);padding:6px 6px calc(8px + env(safe-area-inset-bottom))}
+#hand{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:6px}
+.rc{background:#fff;border:2.5px solid var(--ink);border-radius:10px;text-align:center;padding:2px 0 1px;box-shadow:2px 2px 0 var(--ink);line-height:1.05}
+.rc .ri{font-size:18px;display:block}
+.rc b{font-family:Bangers;font-size:19px;letter-spacing:.5px}
+.rc small{display:block;font-size:9px;opacity:.7}
+.rc.dev{background:#e9dcff;cursor:pointer}
+.rc.bump{animation:bump .6s}
+@keyframes bump{0%{transform:scale(1)}30%{transform:scale(1.25);background:var(--yellow)}100%{transform:scale(1)}}
+#actions{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;min-height:44px;align-items:center}
+.btn{font-family:Fredoka;font-weight:700;font-size:14px;background:var(--yellow);border:3px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);padding:6px 9px;cursor:pointer;color:var(--ink);line-height:1.1}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn small{display:block;font-size:10px;font-weight:500;opacity:.85}
+.btn.green{background:#7ed957}.btn.blue{background:#8ecdf7}.btn.red{background:#ff8a80}.btn.purple{background:#d4bfff}
+.btn.big{font-size:18px;padding:9px 18px}
+.wait{font-weight:700;opacity:.8}
+#modal{position:fixed;top:0;left:0;right:0;bottom:0;padding-top:calc(12px + env(safe-area-inset-top))!important;padding-bottom:calc(12px + env(safe-area-inset-bottom))!important;background:rgba(15,30,50,.55);display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}
+#modal.hidden{display:none}
+#modal.bottom{align-items:flex-end;background:rgba(15,30,50,.2)}
+textarea{width:100%;height:70px;font-size:11px;border:2.5px solid var(--ink);border-radius:10px;padding:6px;font-family:monospace}
+.diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.diffs .opt{font-weight:700;font-size:14px;padding:4px}
+.stt{border-collapse:collapse;font-size:11px;width:100%}.stt th,.stt td{padding:3px 4px;border-bottom:1.5px dashed #d9c79a;text-align:center;white-space:nowrap}.stt td:first-child{text-align:left}.stt th .dot{display:inline-block;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink);margin-right:2px}.stt tr.vpc td{background:#efe4ff;font-weight:700}.stt tr.tot td{font-weight:700;border-top:2.5px solid var(--ink)}.stt td.hi{font-weight:700;background:#fff3b0}
+.card h3{font-size:15px;margin:10px 0 4px}.pill{background:#fff;border:2px solid var(--ink);border-radius:20px;padding:2px 8px;font-weight:700;font-size:13px}
+.grade{font-family:Bangers;font-size:30px;letter-spacing:1px;margin-top:4px}ul.fb{margin:4px 0;padding-left:18px;font-size:13.5px;line-height:1.4}ul.fb li{margin:4px 0}
+.confirm{display:flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:10px;margin:8px 0;box-shadow:3px 3px 0 var(--ink)}.confirm>div{text-align:center;min-width:90px}.confirm .big{font-size:24px;line-height:1.3;word-break:break-all}.confirm .arrow{font-size:28px;font-weight:700;min-width:0}
+.opps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}.opp{background:#fff;border:2.5px solid var(--ink);border-radius:10px;padding:4px;text-align:center;line-height:1.15;box-shadow:2px 2px 0 var(--ink)}.opp .ri{font-size:20px;display:block}.opp b{font-size:13px;display:block}.opp small{font-size:10px;opacity:.75}
+.maps{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.maps .opt{text-align:left;font-size:13px;font-weight:700}
+.maps .opt small{display:block;font-weight:500;font-size:10.5px;line-height:1.25;margin-top:2px}
+.card{background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:14px 16px;max-width:430px;width:100%;max-height:88vh;max-height:calc(var(--vh,100dvh) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch;overflow-y:auto}
+.card h2{font-family:Bangers;font-size:30px;letter-spacing:1px;margin:0 0 6px;color:#e8423f;-webkit-text-stroke:1px var(--ink)}
+.card h1{font-family:Bangers;font-size:48px;letter-spacing:2px;margin:0;color:var(--yellow);-webkit-text-stroke:2px var(--ink);text-shadow:3px 3px 0 var(--ink);text-align:center}
+.card p{margin:6px 0;font-size:14px;line-height:1.4}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.cnt{background:#fff;border:2.5px solid var(--ink);border-radius:10px;padding:4px;text-align:center;min-width:58px}
+.cnt .ri{font-size:22px}
+.cnt .v{font-weight:700;font-size:13px}
+.cnt button{width:24px;height:24px;border:2px solid var(--ink);border-radius:7px;background:var(--yellow);font-weight:700;margin:2px;cursor:pointer;padding:0}
+.opt{background:#fff;border:2.5px solid var(--ink);border-radius:10px;padding:6px 8px;text-align:center;cursor:pointer;min-width:60px;box-shadow:2px 2px 0 var(--ink)}
+.opt.sel{background:var(--yellow)}
+.opt:disabled,.opt.dis{opacity:.35;pointer-events:none}
+.opt .ri{font-size:22px;display:block}
+.opt small{font-size:11px;font-weight:700}
+.tabs{display:flex;gap:6px;margin-bottom:8px}
+.tabs .btn{flex:1;background:#fff}.tabs .btn.on{background:var(--yellow)}
+.devrow{display:flex;align-items:center;gap:8px;background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:6px 8px;margin:6px 0}
+.devrow .ic{font-size:26px}
+.devrow .tx{flex:1;font-size:12px}.devrow .tx b{font-size:14px}
+table.cost{width:100%;border-collapse:collapse;font-size:13px}
+table.cost td{padding:4px;border-bottom:2px dashed #d9c79a}
+.small{font-size:12px;opacity:.8}
+.center{text-align:center}
+.result{min-height:20px;font-weight:700;text-align:center;margin-top:6px}
+.score{display:flex;justify-content:space-between;background:#fff;border:2.5px solid var(--ink);border-radius:10px;padding:5px 9px;margin:4px 0;font-weight:700}
+</style>
+</head>
+<body>
+<div id="nojs" style="position:fixed;inset:0;z-index:99;background:#24779f;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;font:600 17px/1.5 system-ui,sans-serif">Diese Vorschau führt kein JavaScript aus.<br><br>Öffne Inselsiedler über den Link in Claude oder in Safari, nicht in der Dateien-Vorschau.</div>
+<div id="app">
+  <header id="players"></header>
+  <div id="boardWrap">
+    <canvas id="board"></canvas>
+    <div id="toast"></div>
+    <div id="sum"></div>
+    <div id="dice"><div class="die" id="d1"></div><div class="die red" id="d2"></div></div>
+    <div id="tools">
+      <button class="ib" id="bHelp" title="Regeln">❔</button>
+      <button class="ib" id="bFit" title="Zentrieren">🎯</button>
+      <button class="ib" id="bMenu" title="Menü">💾</button>
+    </div>
+  </div>
+  <div id="log"></div>
+  <footer>
+    <div id="hand"></div>
+    <div id="actions"></div>
+  </footer>
+</div>
+<div id="modal" class="hidden"><div class="card" id="mc"></div></div>
+
+<script>
+'use strict';
+document.getElementById('nojs').remove();
+/* echte Fensterhöhe (iOS-Safari-Leisten) */
+function setVH(){document.documentElement.style.setProperty('--vh',window.innerHeight+'px');}
+setVH();window.addEventListener('resize',setVH);window.addEventListener('orientationchange',()=>setTimeout(setVH,300));
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
+if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};
+if(!window.ResizeObserver)window.ResizeObserver=class{constructor(f){this.f=f;}observe(){window.addEventListener('resize',()=>this.f());setTimeout(()=>this.f(),50);}};
+/* ================= Konstanten ================= */
+const RES=['wood','brick','sheep','wheat','ore'];
+const RN={wood:'Holz',brick:'Lehm',sheep:'Wolle',wheat:'Getreide',ore:'Erz'};
+const RI={wood:'🌲',brick:'🧱',sheep:'🐑',wheat:'🌾',ore:'🪨'};
+const T2R={forest:'wood',hills:'brick',pasture:'sheep',fields:'wheat',mountains:'ore',desert:null};
+const TN={gold:'Goldfluss',sea:'Meer',forest:'Wald',hills:'Hügelland',pasture:'Weideland',fields:'Ackerland',mountains:'Gebirge',desert:'Wüste'};
+const COST={ship:{wood:1,sheep:1},road:{wood:1,brick:1},settlement:{wood:1,brick:1,wheat:1,sheep:1},city:{wheat:2,ore:3},dev:{sheep:1,wheat:1,ore:1}};
+const PIPS={2:1,3:2,4:3,5:4,6:5,8:5,9:4,10:3,11:2,12:1};
+const DEVN={knight:'Ritter',vp:'Siegpunkt',roadBuilding:'Straßenbau',yearOfPlenty:'Erfindung',monopoly:'Monopol'};
+const DEVI={knight:'⚔️',vp:'⭐',roadBuilding:'🛤️',yearOfPlenty:'🎁',monopoly:'💰'};
+const DEVD={knight:'Versetze den Räuber und ziehe einem Nachbarn eine Karte.',vp:'+1 Siegpunkt – zählt automatisch.',roadBuilding:'Baue sofort 2 Straßen kostenlos.',yearOfPlenty:'Nimm dir 2 beliebige Rohstoffe aus der Bank.',monopoly:'Alle Mitspieler geben dir alle Karten eines Rohstoffs.'};
+const PERSONAS=[
+ {k:'baerbel',name:'Bärbel',e:'🤝',t:'Die Händlerin',d:'Handelt für ihr Leben gern, macht oft Tauschangebote und nimmt faire Geschäfte fast immer an.',w:{trade:1}},
+ {k:'kalle',name:'Kalle',e:'⚔️',t:'Der Ritter',d:'Kauft viele Entwicklungskarten und spielt Ritter früh – er will die Größte Rittermacht.',w:{knight:1,dev:0.5}},
+ {k:'greta',name:'Greta',e:'🛤️',t:'Die Straßenbauerin',d:'Baut gern lange Straßen und jagt die Längste Handelsstraße.',w:{road:1}},
+ {k:'hein',name:'Hein',e:'⚓',t:'Der Hafenmeister',d:'Siedelt gezielt an Häfen und tauscht viel mit der Bank.',w:{harbor:1,trade:0.2}},
+ {k:'wilma',name:'Wilma',e:'😈',t:'Die Wilde',d:'Aggressiv: setzt den Räuber auf den Führenden, spielt Monopol rücksichtslos und tauscht ungern.',w:{aggr:1,trade:-0.6}},
+ {k:'otto',name:'Otto',e:'🛡️',t:'Der Vorsichtige',d:'Hält seine Hand klein, damit ihn die 7 nicht erwischt, und geht kaum Risiken ein.',w:{cautious:1,trade:-0.2}},
+ {k:'lotte',name:'Lotte',e:'🏰',t:'Die Städtebauerin',d:'Setzt auf Erz und Getreide und baut so schnell wie möglich Städte.',w:{city:1}},
+ {k:'fritz',name:'Fritz',e:'🏠',t:'Der Siedler',d:'Will überall hin: baut möglichst viele Siedlungen und streut seine Rohstoffe breit.',w:{expand:1}},
+ {k:'ida',name:'Ida',e:'🃏',t:'Die Zockerin',d:'Liebt Entwicklungskarten und Überraschungen wie Monopol und Erfindung.',w:{dev:1,aggr:0.3}},
+ {k:'gerd',name:'Gerd',e:'☕',t:'Der Gemütliche',d:'Zurückhaltend und friedlich: tauscht großzügig und setzt den Räuber nur ungern auf Mitspieler.',w:{gentle:1,trade:0.5}}];
+const PW=(p,k)=>(p&&p.w&&p.w[k])||0;
+const PL=[{name:'Du',c:'#e8423f',d:'#9e1f1c'},{name:'Bärbel',c:'#3d7bd9',d:'#1f4f99'},{name:'Kalle',c:'#f39c1f',d:'#a8650a'},{name:'Greta',c:'#f4f1e8',d:'#9c967f'}];
+const TC={fog:['#c9d3dd','#8f9cab'],gold:['#e0a526','#9c6f12'],forest:['#2f8f3a','#1d5c25'],pasture:['#b9e46a','#7ea33c'],fields:['#ffd23f','#c9a020'],hills:['#e0623a','#9e3d1d'],mountains:['#8f9ba7','#5a6570'],desert:['#efdfb2','#c2a96f']};
+const MAPS={standard:{n:'Standard',d:'Feste, ausgewogene Karte mit der Wüste in der Mitte und Zahlen in Spiralreihenfolge.'},
+  balanced:{n:'Ausgewogener Zufall',d:'Zufällige Karte, die automatisch auf Fairness optimiert wird.'},
+  spiral:{n:'Spirale (Originalregel)',d:'Zufällige Felder, Zahlenchips spiralförmig wie im Regelheft gelegt.'},
+  random:{n:'Purer Zufall',d:'Alles zufällig – nur 6 und 8 liegen nie nebeneinander.'},
+  sea:{n:'Inselwelt',d:'Hauptinsel in der Mitte, drei kleine Inseln am Rand, zwei Goldflüsse.',sea:true},
+  seafog:{n:'Nebel der Neuen Welt',d:'Klassische Hauptinsel (19 Felder). Im Norden und Süden liegt Nebel – wer hinsegelt, deckt Meer oder neue Inseln auf.',sea:true},
+  seaarch:{n:'Archipel',d:'Zwei Startinseln, dazwischen und drumherum viele kleine Inseln mit Goldflüssen.',sea:true}};
+const isSeaMap=t=>!!(MAPS[t]&&MAPS[t].sea);
+const SPIRAL_NUMS=[5,2,6,3,8,10,9,12,11,4,8,10,9,4,5,6,3,11];
+const SAVE_KEY='inselsiedler-save-v1';
+const DIFF={easy:{n:'Leicht',i:'😊',d:'Gegner bauen planlos, schlagen selten Handel vor – und wenn, dann oft großzügig zu deinen Gunsten. Untereinander tauschen sie nicht.',noise:3.5,tradeP:0.35,devP:0.4,knightP:0.08,robberSmart:false,accept:-0.35,leaderBlock:99,dumpHand:false,useHarbor:false,smart:false,monoMin:5,propose:0.6,proposeMax:1,generous:0.45,greedy:0,botBot:false},
+ medium:{n:'Mittel',i:'😐',d:'Solide Gegner mit vernünftiger Strategie. Sie schlagen faire 1:1-Tausche vor und handeln auch untereinander.',noise:0.6,tradeP:1,devP:1,knightP:0.25,robberSmart:true,accept:0.15,leaderBlock:8,dumpHand:false,useHarbor:true,smart:false,monoMin:3,propose:1,proposeMax:1,generous:0.12,greedy:0.1,botBot:true},
+ hard:{n:'Schwer',i:'😈',d:'Gegner planen voraus, jagen den Führenden und verhandeln hart: Sie fordern öfter mehr, als sie geben, und helfen sich gegenseitig per Handel.',noise:0.12,tradeP:1,devP:1,knightP:0.6,robberSmart:true,accept:0.55,leaderBlock:7,dumpHand:true,useHarbor:true,smart:true,monoMin:3,propose:1.3,proposeMax:2,generous:0,greedy:0.35,botBot:true}};
+const D=()=>DIFF[(G&&G.diff)||'medium'];
+function initStats(){const z=()=>({wood:0,brick:0,sheep:0,wheat:0,ore:0});return{rolls:Array(13).fill(0),turns:0,vpHist:[],p:[0,1,2,3].map(()=>({gained:z(),produced:0,blocked:0,stolen:0,stolenFrom:0,discarded:0,bankTrades:0,playerTrades:0,built:{road:0,settlement:0,city:0,ship:0},devBought:0,devPlayed:0,sevens:0,idleTurns:0,turns:0,maxHand:0,startPips:0,monoGain:0}))};}
+const st=i=>G.stats.p[i];
+const ISO=0.62,H=0.2,SQ3=Math.sqrt(3),OUT='#1d1d2b';
+const DIRS=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const FONT='Fredoka, "Comic Sans MS", sans-serif';
+
+const $=s=>document.querySelector(s);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=n=>Math.floor(Math.random()*n);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);let r=(n>>16)+amt,g=(n>>8&255)+amt,b=(n&255)+amt;const c=v=>Math.max(0,Math.min(255,v));return'#'+((1<<24)+(c(r)<<16)+(c(g)<<8)+c(b)).toString(16).slice(1);}
+
+let G=null;
+
+/* ================= Spielbrett ================= */
+function shuffleR(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+const TERR_SET=()=>[...Array(4).fill('forest'),...Array(4).fill('pasture'),...Array(4).fill('fields'),...Array(3).fill('hills'),...Array(3).fill('mountains'),'desert'];
+const redAdj=hexes=>hexes.some(h=>(h.num===6||h.num===8)&&h.nb.some(n=>hexes[n].num===6||hexes[n].num===8));
+function boardScore(hexes){let s=0;
+  hexes.forEach(h=>h.nb.forEach(n=>{if(n<h.id)return;const o=hexes[n];if(o.terrain===h.terrain)s+=3;if(h.num&&o.num){if(h.num===o.num)s+=2;if(PIPS[h.num]+PIPS[o.num]>=8)s+=1;}}));
+  const per={},cnt={};hexes.forEach(h=>{const r=T2R[h.terrain];if(r){per[r]=(per[r]||0)+PIPS[h.num];cnt[r]=(cnt[r]||0)+1;}});
+  RES.forEach(r=>s+=Math.abs(per[r]/cnt[r]-58/18)*4);
+  if(redAdj(hexes))s+=50;return s;}
+const hexDist=(a,b)=>(Math.abs(a.q-b.q)+Math.abs(a.r-b.r)+Math.abs(a.q+a.r-b.q-b.r))/2;
+function seaLayout(hexes,map){
+  // Hauptinsel (11 Felder) in der Mitte, 3 kleine Inseln am Rand, Rest Meer
+  for(let tries=0;tries<500;tries++){
+    hexes.forEach(h=>{h.terrain='sea';h.island=-1;h.num=null;});
+    const ring=(rad)=>hexes.filter(h=>hexDist(h,{q:0,r:0})===rad);
+    const main=[...ring(0),...ring(1),...shuffle(ring(2)).slice(0,4)];
+    main.forEach(h=>h.island=0);
+    const free=h=>h.island===-1&&!h.nb.some(n=>hexes[n].island>=0);
+    let ok=true;
+    for(let k=1;k<=3;k++){
+      const starts=shuffle(ring(3).filter(free));if(!starts.length){ok=false;break;}
+      const isl=[starts[0]];starts[0].island=k;const size=k===1?3:(Math.random()<0.5?2:3);
+      for(let t=0;t<30&&isl.length<size;t++){const base=isl[rnd(isl.length)];const c=base.nb.map(n=>hexes[n]).filter(h=>h.island===-1&&hexDist(h,{q:0,r:0})>=2&&!h.nb.some(n=>hexes[n].island>=0&&hexes[n].island!==k));
+        if(c.length){const h=c[rnd(c.length)];h.island=k;isl.push(h);}}
+      if(isl.length<2){ok=false;break;}
+    }
+    if(!ok)continue;
+    const mainT=shuffle(['desert','forest','forest','pasture','pasture','fields','fields','hills','hills','mountains','mountains']);
+    main.forEach((h,i)=>h.terrain=mainT[i]);
+    const isl=hexes.filter(h=>h.island>0);
+    const islT=shuffle(['forest','pasture','fields','hills','mountains','mountains','pasture','fields']);
+    const golds=shuffle([...isl]).slice(0,2);golds.forEach(h=>h.terrain='gold');
+    let j=0;isl.forEach(h=>{if(h.terrain!=='gold')h.terrain=islT[j++%islT.length];});
+    const land=hexes.filter(h=>h.terrain!=='sea'&&h.terrain!=='desert');
+    const base=[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12,3,4,5,9,10,11,6,8];
+    for(let t=0;t<3000;t++){const nums=shuffle(base.slice(0,land.length));land.forEach((h,i)=>h.num=nums[i]);if(!redAdj(hexes))break;}
+    return;
+  }
+}
+// Insel-IDs über zusammenhängende Landflächen (inkl. Nebel-Land)
+function labelIslands(hexes,isLand){let id=0;hexes.forEach(h=>h.island=-1);
+  const mainFirst=[...hexes].sort((a,b)=>hexDist(a,{q:0,r:0})-hexDist(b,{q:0,r:0}));
+  mainFirst.forEach(h=>{if(!isLand(h)||h.island>=0)return;const st=[h];h.island=id;while(st.length){const x=st.pop();x.nb.forEach(n=>{const y=hexes[n];if(isLand(y)&&y.island<0){y.island=id;st.push(y);}});}id++;});}
+function layNumbers(land,hexes){const base=[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12,3,4,5,9,10,11,6,8,4,10,5,9,3,11];
+  for(let t=0;t<4000;t++){const nums=shuffle(base.slice(0,land.length));land.forEach((h,i)=>h.num=nums[i]);if(!redAdj(hexes))return;}}
+function fogLayout(hexes,map){
+  // Klassische Hauptinsel (Radius 2), Meeresgürtel, Nebelzonen oben und unten
+  hexes.forEach(h=>{h.terrain='sea';h.num=null;});
+  const main=hexes.filter(h=>hexDist(h,{q:0,r:0})<=2);let best=null,bs=1e9;
+  for(let i=0;i<900;i++){const t=shuffle(TERR_SET());main.forEach((h,j)=>{h.terrain=t[j];h.num=null;});layNumbers(main.filter(h=>h.terrain!=='desert'),hexes);const sc=boardScore(main.map(h=>h).length?hexes:hexes);if(sc<bs){bs=sc;best=main.map(h=>[h.terrain,h.num]);}}
+  main.forEach((h,j)=>{h.terrain=best[j][0];h.num=best[j][1];});
+  const fog=hexes.filter(h=>Math.abs(h.r)>=4);
+  for(let t=0;t<300;t++){
+    const pool=shuffle(['gold','gold','forest','forest','pasture','pasture','fields','fields','hills','hills','mountains','mountains',...Array(10).fill('sea')]).slice(0,fog.length);
+    fog.forEach((h,i)=>h.terrain=pool[i]||'sea');
+    // keine Einzelfelder-Wüsten: jede Nebel-Landfläche braucht mind. 2 Felder
+    const lone=fog.some(h=>h.terrain!=='sea'&&!h.nb.some(n=>hexes[n].terrain!=='sea'&&Math.abs(hexes[n].r)>=4));
+    if(!lone)break;}
+  const fl=fog.filter(h=>h.terrain!=='sea');
+  for(let t=0;t<4000;t++){const nums=shuffle([2,3,4,4,5,5,6,8,9,9,10,10,11,12,3,6,8,11].slice(0,fl.length));fl.forEach((h,i)=>h.num=nums[i]);if(!redAdj(hexes))break;}
+  labelIslands(hexes,h=>h.terrain!=='sea');
+  fog.forEach(h=>{h.hidden={terrain:h.terrain,num:h.num};h.terrain='fog';h.num=null;});
+}
+function archLayout(hexes,map){
+  for(let tries=0;tries<800;tries++){
+    hexes.forEach(h=>{h.terrain='sea';h.island=-1;h.num=null;});
+    const flower=c=>hexes.filter(h=>hexDist(h,c)<=1);
+    const ca=map['1,-2'],cb=map['-1,2'];[...flower(ca)].forEach(h=>h.island=0);[...flower(cb)].forEach(h=>h.island=1);
+    const free=(h,k)=>h.island===-1&&!h.nb.some(n=>hexes[n].island>=0&&hexes[n].island!==k);
+    let ok=true;const sizes=[3,3,2,2];
+    for(let k=2;k<2+sizes.length;k++){const starts=shuffle(hexes.filter(h=>free(h,k)));if(!starts.length){ok=false;break;}
+      const isl=[starts[0]];starts[0].island=k;
+      for(let t=0;t<30&&isl.length<sizes[k-2];t++){const b=isl[rnd(isl.length)];const c=b.nb.map(n=>hexes[n]).filter(h=>free(h,k));if(c.length){const h=c[rnd(c.length)];h.island=k;isl.push(h);}}
+      if(isl.length<2){isl.forEach(h=>h.island=-1);ok=k>=5;break;}}
+    if(!ok)continue;
+    const startT=()=>shuffle(['forest','hills','pasture','fields','mountains',...shuffle(['forest','pasture','fields','hills','mountains']).slice(0,2)]);
+    flower(ca).forEach((h,i,a)=>h.terrain=startT()[i]);
+    const ta=startT(),tb=startT();flower(ca).forEach((h,i)=>h.terrain=ta[i]);flower(cb).forEach((h,i)=>h.terrain=tb[i]);
+    const small=hexes.filter(h=>h.island>=2);const st=shuffle(['gold','gold',...shuffle(['forest','pasture','fields','hills','mountains','pasture','fields','mountains'])]);
+    small.forEach((h,i)=>h.terrain=st[i]||'pasture');
+    layNumbers(hexes.filter(h=>h.terrain!=='sea'),hexes);
+    if(redAdj(hexes))continue;
+    return;}
+}
+function buildBoard(type='standard'){
+  const hexes=[],RAD=isSeaMap(type)?3:2;
+  if(type==='seafog'||type==='seaarch'){for(let r=-5;r<=5;r++)for(let q=-10;q<=10;q++)if(Math.abs(q+r/2)<=2.5)hexes.push({q,r});}
+  else for(let r=-RAD;r<=RAD;r++)for(let q=-RAD;q<=RAD;q++)if(Math.abs(-q-r)<=RAD)hexes.push({q,r});
+  const map={};
+  hexes.forEach((h,i)=>{h.id=i;h.x=SQ3*(h.q+h.r/2);h.y=1.5*h.r;h.seed=rnd(1e9);map[h.q+','+h.r]=h;});
+  hexes.forEach(h=>h.nb=DIRS.map(([a,b])=>map[(h.q+a)+','+(h.r+b)]).filter(Boolean).map(n=>n.id));
+  // Spiralreihenfolge (außen → innen → Mitte), Start an Ecke "rot"
+  const spiral=rot=>{const out=[];for(const rad of[2,1]){let q=DIRS[(4+rot)%6][0]*rad,r=DIRS[(4+rot)%6][1]*rad;for(let d=0;d<6;d++)for(let s=0;s<rad;s++){out.push(map[q+','+r]);const D=DIRS[(d+rot)%6];q+=D[0];r+=D[1];}}out.push(map['0,0']);return out;};
+  const layNums=order=>{let k=0;order.forEach(h=>h.num=h.terrain==='desert'?null:SPIRAL_NUMS[k++]);};
+  const randNums=rr=>{const nums=[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12];shuffleR(nums,rr);let k=0;hexes.forEach(h=>h.num=h.terrain==='desert'?null:nums[k++]);};
+  if(type==='sea'){seaLayout(hexes,map);}
+  else if(type==='seafog'){fogLayout(hexes,map);}
+  else if(type==='seaarch'){archLayout(hexes,map);}
+  else if(type==='standard'){
+    // feste, ausgewogene Karte: Wüste in der Mitte, Zahlen in Spiralreihenfolge, Felder fair verteilt (deterministisch)
+    const rr=mulberry(1979);let rot=0;
+    for(;rot<6;rot++){hexes.forEach(h=>h.terrain='x');map['0,0'].terrain='desert';layNums(spiral(rot));if(!redAdj(hexes))break;}
+    const ring=spiral(rot).slice(0,18),pool=TERR_SET().filter(t=>t!=='desert');let best=null,bs=1e9;
+    for(let i=0;i<4000;i++){shuffleR(pool,rr);ring.forEach((h,j)=>h.terrain=pool[j]);const s=boardScore(hexes);if(s<bs){bs=s;best=[...pool];}}
+    ring.forEach((h,j)=>h.terrain=best[j]);
+  }else if(type==='spiral'){
+    const terr=shuffle(TERR_SET());hexes.forEach((h,i)=>h.terrain=terr[i]);
+    const rots=shuffle([0,1,2,3,4,5]);for(const rot of rots){layNums(spiral(rot));if(!redAdj(hexes))break;}
+  }else if(type==='balanced'){
+    let best=null,bs=1e9;
+    for(let i=0;i<1500;i++){const terr=shuffle(TERR_SET());hexes.forEach((h,j)=>h.terrain=terr[j]);randNums(Math.random);const s=boardScore(hexes);if(s<bs){bs=s;best=hexes.map(h=>[h.terrain,h.num]);}}
+    hexes.forEach((h,j)=>{h.terrain=best[j][0];h.num=best[j][1];});
+  }else{
+    const terr=shuffle(TERR_SET());hexes.forEach((h,i)=>h.terrain=terr[i]);
+    for(let t=0;t<5000;t++){randNums(Math.random);if(!redAdj(hexes))break;}
+  }
+  hexes.forEach(h=>{h.land=h.terrain!=='sea'&&h.terrain!=='fog';if(h.island===undefined)h.island=h.land?0:-1;});
+  const verts=[],vmap={},edges=[],emap={};
+  hexes.forEach(h=>{
+    const ids=[];
+    for(let i=0;i<6;i++){
+      const a=Math.PI/180*(60*i-30),x=h.x+Math.cos(a),y=h.y+Math.sin(a);
+      const k=Math.round(x*100)+','+Math.round(y*100);
+      if(!(k in vmap)){vmap[k]=verts.length;verts.push({id:verts.length,x,y,hexes:[],edges:[],adj:[],owner:-1,type:null,harbor:null});}
+      verts[vmap[k]].hexes.push(h.id);ids.push(vmap[k]);
+    }
+    h.verts=ids;
+    for(let i=0;i<6;i++){
+      const a=ids[i],b=ids[(i+1)%6],k=Math.min(a,b)+'-'+Math.max(a,b);
+      if(!(k in emap)){emap[k]=edges.length;edges.push({id:edges.length,a,b,hexes:[],owner:-1});verts[a].edges.push(emap[k]);verts[b].edges.push(emap[k]);verts[a].adj.push(b);verts[b].adj.push(a);}
+      edges[emap[k]].hexes.push(h.id);
+    }
+    h.decor=makeDecor(h);
+  });
+  verts.forEach(v=>v.land=v.hexes.some(h=>hexes[h].land));
+  edges.forEach(e=>{e.land=e.hexes.some(h=>hexes[h].land);e.sea=isSeaMap(type)&&(e.hexes.some(h=>!hexes[h].land)||e.hexes.length===1);});
+  if(isSeaMap(type)){
+    const startIsl=type==='seaarch'?[0,1]:[0];
+    // Häfen an den Küsten der Startinsel(n)
+    const coast=edges.filter(e=>{const l=e.hexes.filter(h=>hexes[h].land);return l.length===1&&startIsl.includes(hexes[l[0]].island)&&e.hexes.length===2&&!e.hexes.some(h=>hexes[h].terrain==='fog');})
+      .map(e=>{const mx=(verts[e.a].x+verts[e.b].x)/2,my=(verts[e.a].y+verts[e.b].y)/2;return{e,mx,my,ang:Math.atan2(my,mx)};}).sort((a,b)=>a.ang-b.ang);
+    const NH=type==='seafog'?9:type==='seaarch'?8:6;
+    const types=type==='seafog'?shuffle(['any','any','any','any','wood','brick','sheep','wheat','ore']):(()=>{const sp=shuffle(['wood','brick','sheep','wheat','ore']).slice(0,Math.min(5,NH-2));return shuffle([...sp,...Array(NH-sp.length).fill('any')]);})();
+    const off=rnd(coast.length),used=new Set(),harbors=[];
+    for(let i=0;i<NH;i++){let c=coast[(off+Math.floor(i*coast.length/NH))%coast.length];
+      if(used.has(c.e.a)||used.has(c.e.b))continue;
+      const h=hexes[c.e.hexes.find(x=>hexes[x].land)],dx=c.mx-h.x,dy=c.my-h.y,l=Math.hypot(dx,dy);
+      const hb={type:types[i],edge:c.e.id,x:c.mx+dx/l*0.62,y:c.my+dy/l*0.62};verts[c.e.a].harbor=hb.type;verts[c.e.b].harbor=hb.type;used.add(c.e.a);used.add(c.e.b);harbors.push(hb);}
+    const seaH=shuffle(hexes.filter(h=>h.terrain==='sea'&&hexDist(h,{q:0,r:0})>=3&&!h.nb.some(n=>hexes[n].land||hexes[n].terrain==='fog')));
+    return{hexes,verts,edges,harbors,startIsl,pirate:(seaH[0]||hexes.find(h=>h.terrain==='sea')).id};
+  }
+  // 9 Häfen: 4× 3:1, je 1× 2:1 pro Rohstoff
+  const coast=edges.filter(e=>e.hexes.length===1).map(e=>{const mx=(verts[e.a].x+verts[e.b].x)/2,my=(verts[e.a].y+verts[e.b].y)/2;return{e,mx,my,ang:Math.atan2(my,mx)};}).sort((a,b)=>a.ang-b.ang);
+  const std=type==='standard',off=std?1:rnd(3);
+  const picks=[0,3,6,10,13,16,20,23,26].map(i=>(i+off)%coast.length);
+  const types=std?['any','sheep','any','ore','wheat','any','brick','wood','any']:shuffle(['any','any','any','any','wood','brick','sheep','wheat','ore']);
+  const harbors=picks.map((p,i)=>{
+    const c=coast[p],h=hexes[c.e.hexes[0]],dx=c.mx-h.x,dy=c.my-h.y,l=Math.hypot(dx,dy);
+    const hb={type:types[i],edge:c.e.id,x:c.mx+dx/l*0.62,y:c.my+dy/l*0.62};
+    verts[c.e.a].harbor=hb.type;verts[c.e.b].harbor=hb.type;return hb;
+  });
+  return{hexes,verts,edges,harbors,pirate:-1,startIsl:[0]};
+}
+// Drei feste, große Symbole pro Feld – klar und gut unterscheidbar
+const SPOTS=[[0,-0.6],[-0.54,0.33],[0.54,0.33]];
+function makeDecor(h){return SPOTS.map(([x,y],i)=>({x,y,s:1.3,v:i}));}
+
+/* ================= Neues Spiel ================= */
+function newGame(type,diff,opps){
+  type=type||(G&&G.mapType)||'standard';diff=diff||(G&&G.diff)||'medium';
+  const b=buildBoard(type);b.mapType=type;
+  const pick=(opps&&opps.length===3?opps:shuffle(PERSONAS.map(x=>x.k)).slice(0,3)).map(k=>PERSONAS.find(x=>x.k===k));
+  const players=PL.map((c,i)=>({id:i,name:i?pick[i-1].name:c.name,persona:i?pick[i-1].k:null,emo:i?pick[i-1].e:'',w:i?{...pick[i-1].w}:{},color:c.c,dark:c.d,bot:i!==0,res:{wood:0,brick:0,sheep:0,wheat:0,ore:0},dev:[],newDev:[],knights:0,pieces:{road:15,settlement:5,city:4,ship:15},roadLen:0,islands:[]}));
+  const deck=shuffle([...Array(14).fill('knight'),...Array(5).fill('vp'),'roadBuilding','roadBuilding','yearOfPlenty','yearOfPlenty','monopoly','monopoly']);
+  G=Object.assign(b,{players,deck,bank:{wood:19,brick:19,sheep:19,wheat:19,ore:19},robber:(b.hexes.find(h=>h.terrain==='desert')||{id:-1}).id,sea:isSeaMap(type),target:isSeaMap(type)?13:10,shipMoved:false,
+    diff,stats:initStats(),turnActs:0,cur:0,start:rnd(4),phase:'setup',rolled:false,devPlayed:false,longest:-1,army:-1,pick:null,busy:false,logs:[],flash:null,robAnim:null,prevHand:null,gen:(G?G.gen:0)+1});
+  $('#sum').textContent='';setDie($('#d1'),1);setDie($('#d2'),1);
+  fitCam();staticDirty=true;renderUI();renderLog();
+}
+
+/* ================= Hilfsfunktionen ================= */
+const cur=()=>G.players[G.cur];
+const total=p=>RES.reduce((s,r)=>s+p.res[r],0);
+const canAfford=(p,c)=>Object.entries(c).every(([r,n])=>p.res[r]>=n);
+function pay(p,c){for(const[r,n]of Object.entries(c)){p.res[r]-=n;G.bank[r]+=n;}}
+function give(p,r,n){const k=Math.min(n,G.bank[r]);G.bank[r]-=k;p.res[r]+=k;return k;}
+const resStr=o=>Object.entries(o).filter(([,n])=>n>0).map(([r,n])=>RI[r].repeat(n)).join('');
+function log(m){G.logs.unshift(m);if(G.logs.length>80)G.logs.pop();renderLog();}
+function vp(p,pub){let v=2*((p.islands||[]).length);G.verts.forEach(x=>{if(x.owner===p.id)v+=x.type==='city'?2:1;});if(G.longest===p.id)v+=2;if(G.army===p.id)v+=2;if(!pub)v+=p.dev.concat(p.newDev).filter(d=>d==='vp').length;return v;}
+function rateOf(pid,r){let b=4;G.verts.forEach(v=>{if(v.owner===pid&&v.harbor){if(v.harbor==='any')b=Math.min(b,3);else if(v.harbor===r)b=2;}});return b;}
+const startIsl=()=>G.startIsl||[0];
+const setupOK=v=>!G.sea||G.verts[v].hexes.some(h=>G.hexes[h].land&&startIsl().includes(G.hexes[h].island));
+const newIsland=i=>i>=0&&!startIsl().includes(i);
+// Nebel: Felder neben neu gebauten Straßen/Schiffen aufdecken
+function revealAround(eid,pid){if(!G.sea)return;const e=G.edges[eid],found=[];
+  e.hexes.forEach(hid=>{const h=G.hexes[hid];if(h.terrain!=='fog'||!h.hidden)return;
+    h.terrain=h.hidden.terrain;h.num=h.hidden.num;delete h.hidden;h.land=h.terrain!=='sea';h.revealT=performance.now();found.push(h);
+    h.verts.forEach(v=>{const V=G.verts[v];V.land=V.hexes.some(x=>G.hexes[x].land);});
+    G.edges.forEach(E=>{if(E.hexes.includes(hid)){E.land=E.hexes.some(x=>G.hexes[x].land);E.sea=E.hexes.some(x=>!G.hexes[x].land)||E.hexes.length===1;}});});
+  if(!found.length)return;staticDirty=true;const p=G.players[pid];
+  found.forEach(h=>{if(!h.land){log(`🌫️ ${pid===0?'Du entdeckst':p.name+' entdeckt'} offenes Meer.`);return;}
+    let r=T2R[h.terrain];if(h.terrain==='gold')r=RES.filter(x=>G.bank[x]>0).sort((a,b)=>p.res[a]-p.res[b])[0];
+    const got=r?give(p,r,1):0;if(got){st(pid).gained[r]++;}
+    log(`🌫️ ${pid===0?'Du entdeckst':p.name+' entdeckt'} ${TN[h.terrain]} (${h.num})${got?' und erhält '+RI[r]:''}!`);
+    if(pid===0)toast(`🌫️ Entdeckt: ${TN[h.terrain]} ${h.num}${got?' · +'+RI[r]:''}`,false,2200);});}
+const nearPirate=eid=>G.sea&&G.edges[eid].hexes.includes(G.pirate);
+function canSettle(v,pid,free){const V=G.verts[v];if(V.owner!==-1||V.land===false)return false;if(V.adj.some(a=>G.verts[a].owner!==-1))return false;if(free)return true;return V.edges.some(e=>G.edges[e].owner===pid);}
+const kindOf=e=>e.kind||'road';
+function canRoad(eid,pid){const e=G.edges[eid];if(e.owner!==-1||e.land===false)return false;
+  return[e.a,e.b].some(v=>{const V=G.verts[v];if(V.owner===pid)return true;if(V.owner!==-1)return false;return V.edges.some(x=>x!==eid&&G.edges[x].owner===pid&&kindOf(G.edges[x])==='road');});}
+function canShip(eid,pid){const e=G.edges[eid];if(!G.sea||e.owner!==-1||!e.sea||nearPirate(eid))return false;
+  return[e.a,e.b].some(v=>{const V=G.verts[v];if(V.owner===pid)return true;if(V.owner!==-1)return false;return V.edges.some(x=>x!==eid&&G.edges[x].owner===pid&&G.edges[x].kind==='ship');});}
+const validShips=pid=>G.sea?G.edges.filter(e=>canShip(e.id,pid)).map(e=>e.id):[];
+function movableShips(pid){if(!G.sea)return[];return G.edges.filter(e=>e.owner===pid&&e.kind==='ship'&&e.bt!==G.stats.turns&&!nearPirate(e.id)&&[e.a,e.b].some(v=>G.verts[v].owner!==pid&&!G.verts[v].edges.some(x=>x!==e.id&&G.edges[x].owner===pid))).map(e=>e.id);}
+const validRoads=pid=>G.edges.filter(e=>canRoad(e.id,pid)).map(e=>e.id);
+const validSettle=pid=>G.verts.filter(v=>canSettle(v.id,pid,false)).map(v=>v.id);
+const validCity=pid=>G.verts.filter(v=>v.owner===pid&&v.type==='settlement').map(v=>v.id);
+const playable=(p,t)=>t!=='vp'&&p.dev.includes(t);
+
+function longestRoad(pid){
+  let best=0;
+  const blocked=v=>G.verts[v].owner!==-1&&G.verts[v].owner!==pid;
+  const used=new Set();
+  function dfs(v,len,pk){if(len>best)best=len;if(len>0&&blocked(v))return;
+    for(const eid of G.verts[v].edges){const e=G.edges[eid];if(e.owner!==pid||used.has(eid))continue;if(pk&&kindOf(e)!==pk&&G.verts[v].owner!==pid)continue;used.add(eid);dfs(e.a===v?e.b:e.a,len+1,kindOf(e));used.delete(eid);}}
+  G.edges.forEach(e=>{if(e.owner===pid){dfs(e.a,0,null);dfs(e.b,0,null);}});
+  return best;
+}
+function updateLongest(){
+  G.players.forEach(p=>p.roadLen=longestRoad(p.id));
+  const max=Math.max(...G.players.map(p=>p.roadLen)),h=G.longest;
+  if(h>=0&&G.players[h].roadLen>=5&&G.players[h].roadLen>=max)return;
+  const tops=G.players.filter(p=>p.roadLen===max&&max>=5);
+  const nw=tops.length===1?tops[0].id:-1;
+  if(nw!==h){G.longest=nw;if(nw>=0)log(`🛣️ ${G.players[nw].name} hat jetzt die Längste Handelsstraße (${max})!`);else log('🛣️ Niemand hat mehr die Längste Handelsstraße.');}
+}
+function updateArmy(p){if(p.knights>=3&&G.army!==p.id&&(G.army<0||p.knights>G.players[G.army].knights)){G.army=p.id;log(`🛡️ ${p.name} hat jetzt die Größte Rittermacht!`);}}
+
+/* ================= Aktionen ================= */
+function placeSettlement(pid,v,free){const p=G.players[pid];if(!free)pay(p,COST.settlement);p.pieces.settlement--;const V=G.verts[v];V.owner=pid;V.type='settlement';V.t0=performance.now();if(G.sea&&G.phase==='main'){p.islands=p.islands||[];const isl=[...new Set(V.hexes.filter(h=>G.hexes[h].land).map(h=>G.hexes[h].island).filter(newIsland))];isl.forEach(i=>{if(!p.islands.includes(i)){p.islands.push(i);log(`🏝️ ${p.name} besiedelt eine neue Insel: +2 Siegpunkte!`);if(pid===0)toast('🏝️ Neue Insel besiedelt: +2 Punkte!',false,2200);}});}if(G.phase==='main'){st(pid).built.settlement++;G.turnActs++;}else st(pid).startPips+=V.hexes.reduce((a,h)=>a+(G.hexes[h].num?PIPS[G.hexes[h].num]:0),0);if(G.phase==='main')log(`🏠 ${p.name} baut eine Siedlung.`);updateLongest();}
+function placeRoad(pid,e,free){const p=G.players[pid];if(!free)pay(p,COST.road);p.pieces.road--;const E=G.edges[e];E.owner=pid;E.kind='road';if(G.sea)revealAround(e,pid);E.t0=performance.now();if(G.phase==='main'){st(pid).built.road++;G.turnActs++;}if(G.phase==='main'&&!free)log(`🛤️ ${p.name} baut eine Straße.`);updateLongest();}
+function placeShip(pid,e,free){const p=G.players[pid];if(!free)pay(p,COST.ship);p.pieces.ship--;const E=G.edges[e];E.owner=pid;E.kind='ship';E.bt=G.stats.turns;revealAround(e,pid);E.t0=performance.now();if(G.phase==='main'){st(pid).built.ship=(st(pid).built.ship||0)+1;G.turnActs++;if(!free)log(`⛵ ${p.name} baut ein Schiff.`);}updateLongest();}
+function moveShip(pid,from,to){const A=G.edges[from],B=G.edges[to];A.owner=-1;A.kind=undefined;B.owner=pid;B.kind='ship';B.bt=G.stats.turns;revealAround(to,pid);B.t0=performance.now();G.shipMoved=true;G.turnActs++;log(`⛵ ${G.players[pid].name==='Du'?'Du versetzt':G.players[pid].name+' versetzt'} ein Schiff.`);updateLongest();}
+function placeCity(pid,v){const p=G.players[pid];pay(p,COST.city);p.pieces.city--;p.pieces.settlement++;const V=G.verts[v];V.type='city';V.t0=performance.now();st(pid).built.city++;G.turnActs++;log(`🏰 ${p.name} baut eine Stadt.`);}
+function buyDev(pid){const p=G.players[pid];pay(p,COST.dev);const c=G.deck.pop();p.newDev.push(c);st(pid).devBought++;G.turnActs++;log(`📜 ${p.name} kauft eine Entwicklungskarte.`);if(pid===0)toast(`Neue Karte: ${DEVI[c]} ${DEVN[c]}`,false,2200);return c;}
+function steal(pid,vid){const v=G.players[vid],pool=[];RES.forEach(r=>{for(let i=0;i<v.res[r];i++)pool.push(r);});if(!pool.length)return;
+  const r=pool[rnd(pool.length)];v.res[r]--;G.players[pid].res[r]++;st(pid).stolen++;st(vid).stolenFrom++;const p=G.players[pid];
+  if(pid===0)log(`🦹 Du ziehst ${RI[r]} ${RN[r]} von ${v.name}.`);else if(vid===0)log(`🦹 ${p.name} zieht dir ${RI[r]} ${RN[r]}!`);else log(`🦹 ${p.name} zieht eine Karte von ${v.name}.`);}
+function checkWin(){if(G.phase!=='main')return false;const p=cur();if(vp(p,false)>=(G.target||10)){G.stats.vpHist.push(G.players.map(x=>vp(x,false)));try{localStorage.removeItem(SAVE_KEY);}catch(e){}G.phase='over';G.pick=null;G.busy=false;hideToast();renderUI();setTimeout(()=>showWin(p),600);return true;}return false;}
+
+function distribute(sum){
+  const gains=G.players.map(()=>({})),gold=G.players.map(()=>0);
+  G.hexes.forEach(h=>{if(h.num===sum&&h.id===G.robber)h.verts.forEach(id=>{const v=G.verts[id];if(v.owner>=0)st(v.owner).blocked+=v.type==='city'?2:1;});
+    if(h.num!==sum||h.id===G.robber)return;if(h.terrain==='gold'){h.verts.forEach(id=>{const v=G.verts[id];if(v.owner>=0)gold[v.owner]+=v.type==='city'?2:1;});return;}const r=T2R[h.terrain];
+    h.verts.forEach(id=>{const v=G.verts[id];if(v.owner<0)return;gains[v.owner][r]=(gains[v.owner][r]||0)+(v.type==='city'?2:1);});});
+  RES.forEach(r=>{const recv=gains.map((g,i)=>[i,g[r]||0]).filter(([,n])=>n>0);const need=recv.reduce((s,[,n])=>s+n,0);if(!need)return;
+    if(need<=G.bank[r])recv.forEach(([i,n])=>give(G.players[i],r,n));
+    else if(recv.length===1){gains[recv[0][0]][r]=give(G.players[recv[0][0]],r,G.bank[r]);}
+    else{recv.forEach(([i])=>gains[i][r]=0);log(`🏦 Bank hat nicht genug ${RN[r]} – niemand erhält ${RN[r]}.`);}});
+  gains.forEach((g,i)=>{for(const r in g){st(i).gained[r]+=g[r];st(i).produced+=g[r];}st(i).maxHand=Math.max(st(i).maxHand,total(G.players[i]));});
+  let any=false;gains.forEach((g,i)=>{const s=resStr(g);if(s){any=true;log(`${G.players[i].name==='Du'?'Du erhältst':G.players[i].name+' erhält'} ${s}`);}});
+  if(!any&&!gold.some(x=>x))log('Niemand erhält Rohstoffe.');
+  return gold;
+}
+async function resolveGold(gold){for(let i=0;i<4;i++){if(!gold[i])continue;const p=G.players[i];const n=Math.min(gold[i],RES.reduce((a,r)=>a+G.bank[r],0));if(!n)continue;
+  let rs;if(p.bot)rs=botGoldPick(p,n);else rs=await new Promise(res=>pickResources(n,'Goldfluss ✨',`Der Goldfluss bringt dir ${n} Rohstoff${n>1?'e':''} nach Wahl:`,res,false,true));
+  rs.forEach(r=>{give(p,r,1);st(i).gained[r]++;st(i).produced++;});log(`✨ ${i===0?'Du wählst':p.name+' wählt'} Gold: ${rs.map(r=>RI[r]).join('')}`);renderUI();}}
+function botGoldPick(p,n){const c=COST[botGoal(p)||'city'],tmp={...p.res},bk={...G.bank},rs=[];
+  for(let k=0;k<n;k++){let r=RES.find(x=>(c[x]||0)>tmp[x]&&bk[x]>0)||RES.filter(x=>bk[x]>0).sort((a,b)=>tmp[a]-tmp[b])[0];rs.push(r);tmp[r]++;bk[r]--;}return rs;}
+
+async function rollDice(){
+  const a=1+rnd(6),b=1+rnd(6);await animDice(a,b);const s=a+b;G.rolled=true;G.stats.rolls[s]++;if(s===7)st(G.cur).sevens++;
+  log(`🎲 ${cur().name==='Du'?'Du würfelst':cur().name+' würfelt'} ${s}.`);
+  if(s===7){toast('7 – Der Räuber kommt! 🦹',false,1500);await handleSeven();}
+  else{G.flash={ids:G.hexes.filter(h=>h.num===s&&h.id!==G.robber).map(h=>h.id),t0:performance.now()};const gold=distribute(s);if(gold.some(x=>x))await resolveGold(gold);}
+  renderUI();
+}
+async function handleSeven(){
+  for(const p of G.players){const t=total(p);if(t>7){const n=Math.floor(t/2);
+    st(p.id).discarded+=n;if(p.bot){botDiscard(p,n);log(`${p.name} wirft ${n} Karten ab.`);}else{await humanDiscard(n);log(`Du wirfst ${n} Karten ab.`);}renderUI();}}
+  await moveRobber(G.cur);
+}
+async function moveRobber(pid){
+  const p=G.players[pid];let hid;
+  if(p.bot){await sleep(600);hid=botRobberHex(pid);}
+  else hid=await pickTarget('hex',G.hexes.filter(h=>h.land!==false?h.id!==G.robber:(G.sea&&h.terrain==='sea'&&h.id!==G.pirate)).map(h=>h.id),G.sea?'Räuber (Land) oder Pirat (Meer) versetzen':'Versetze den Räuber 🦹');
+  if(G.sea&&!G.hexes[hid].land){G.pirAnim={from:G.pirate,t0:performance.now()};G.pirate=hid;log(`🏴‍☠️ ${p.name==='Du'?'Du versetzt':p.name+' versetzt'} den Piraten.`);
+    const vic=[...new Set(G.edges.filter(e=>e.kind==='ship'&&e.owner>=0&&e.owner!==pid&&e.hexes.includes(hid)).map(e=>e.owner))].filter(o=>total(G.players[o])>0);
+    if(!vic.length)return;let vid;if(vic.length===1)vid=vic[0];else if(p.bot)vid=vic.sort((a,b)=>vp(G.players[b],true)-vp(G.players[a],true))[0];else vid=await chooseVictim(vic);
+    await sleep(300);steal(pid,vid);renderUI();return;}
+  G.robAnim={from:G.robber,t0:performance.now()};G.robber=hid;
+  const H_=G.hexes[hid];log(`🦹 ${p.name==='Du'?'Du versetzt':p.name+' versetzt'} den Räuber auf ${TN[H_.terrain]}${H_.num?' ('+H_.num+')':''}.`);
+  const vic=[...new Set(H_.verts.map(v=>G.verts[v].owner).filter(o=>o>=0&&o!==pid))].filter(o=>total(G.players[o])>0);
+  if(!vic.length)return;
+  let vid;
+  if(vic.length===1)vid=vic[0];
+  else if(p.bot)vid=vic.sort((a,b)=>vp(G.players[b],true)-vp(G.players[a],true)||total(G.players[b])-total(G.players[a]))[0];
+  else vid=await chooseVictim(vic);
+  await sleep(300);steal(pid,vid);renderUI();
+}
+async function playDev(pid,type,opts={}){
+  const p=G.players[pid];p.dev.splice(p.dev.indexOf(type),1);G.devPlayed=true;st(pid).devPlayed++;G.turnActs++;
+  log(`${DEVI[type]} ${p.name==='Du'?'Du spielst':p.name+' spielt'} ${DEVN[type]}.`);renderUI();
+  if(type==='knight'){p.knights++;await moveRobber(pid);updateArmy(p);}
+  else if(type==='roadBuilding'){for(let i=0;i<2;i++){const rd=p.pieces.road>0?validRoads(pid):[],sh=p.pieces.ship>0?validShips(pid):[];if(!rd.length&&!sh.length)break;
+      let id;if(p.bot){await sleep(450);const c=botBestConnector(pid,true);if(!c)break;id=c.eid;}else id=await pickTarget('edge',[...rd,...sh],G.sea?`Gratis-Straße oder -Schiff ${i+1}/2`:`Gratis-Straße ${i+1}/2`);
+      if(sh.includes(id)&&!rd.includes(id))placeShip(pid,id,true);else if(rd.includes(id)&&!sh.includes(id))placeRoad(pid,id,true);else if(p.bot)(G.edges[id].land&&p.pieces.road>0?placeRoad:placeShip)(pid,id,true);else await chooseRoadOrShip(pid,id,true);renderUI();}}
+  else if(type==='yearOfPlenty'){opts.res.forEach(r=>give(p,r,1));log(`${p.name==='Du'?'Du nimmst':p.name+' nimmt'} ${opts.res.map(r=>RI[r]).join('')}.`);}
+  else if(type==='monopoly'){const r=opts.res;let n=0;G.players.forEach(o=>{if(o!==p){n+=o.res[r];p.res[r]+=o.res[r];o.res[r]=0;}});st(pid).monoGain+=n;log(`💰 ${p.name} kassiert ${n}× ${RI[r]} ${RN[r]}.`);}
+  renderUI();checkWin();
+}
+
+/* ================= Ablauf ================= */
+/* ---- Bewertung der Startaufstellung ---- */
+function spotEval(vid,pid){const v=G.verts[vid],pr=production(pid);let pips=0;const res=new Set(),tiles=[];
+  v.hexes.forEach(h=>{const X=G.hexes[h];if(!X.land||!X.num)return;pips+=PIPS[X.num];tiles.push([X.terrain,X.num]);res.add(X.terrain==='gold'?'gold':T2R[X.terrain]);});
+  const nums=tiles.map(t=>t[1]),dup=nums.length-new Set(nums).size,newRes=[...res].filter(r=>r==='gold'||!pr[r]).length;
+  let harb=0;if(v.harbor)harb=v.harbor==='any'?1:((res.has(v.harbor)||pr[v.harbor])?1.5:0.3);
+  return{score:+(pips+newRes*1.2-dup*0.8+harb+(res.has('gold')?pips*0.0:0)).toFixed(2),pips,tiles,harbor:v.harbor};}
+function roadEval(eid,pid,fromV){const e=G.edges[eid],far=e.a===fromV?e.b:e.a;let best=0,target=-1;
+  if(G.verts[far].owner>=0&&G.verts[far].owner!==pid)return{score:0,target:-1};
+  const seen=new Map([[far,0]]),q=[far];
+  while(q.length){const v=q.shift(),d=seen.get(v);if(d>0&&canSettle(v,pid,true)&&G.verts[v].land){const sc=spotEval(v,pid).score-(d-1)*0.8;if(sc>best){best=sc;target=v;}}
+    if(d>=2)continue;for(const x of G.verts[v].edges){const E=G.edges[x];if(x===eid||(E.owner>=0&&E.owner!==pid))continue;const w=E.a===v?E.b:E.a;if(seen.has(w)||w===fromV||(G.verts[w].owner>=0&&G.verts[w].owner!==pid))continue;seen.set(w,d+1);q.push(w);}}
+  return{score:+best.toFixed(2),target};}
+function logSetupSettlement(pid,v,opts,n){const ev=opts.find(o=>o.id===v)||{id:v,...spotEval(v,pid)};const sorted=opts.map(o=>o.score).sort((a,b)=>b-a);
+  const rank=1+sorted.filter(x=>x>ev.score+1e-9).length;const bestO=opts.reduce((a,o)=>o.score>a.score?o:a,ev);
+  (G.setupLog=G.setupLog||[]).push({pid,n,v,score:ev.score,pips:ev.pips,tiles:ev.tiles,harbor:ev.harbor,rank,of:opts.length,best:bestO.score,bestTiles:bestO.tiles});}
+function logSetupRoad(pid,v,e){const ids=G.verts[v].edges.filter(x=>(G.edges[x].owner<0||x===e)&&G.edges[x].land!==false);
+  const evs=ids.map(x=>({x,...roadEval(x,pid,v)}));const mine=evs.find(o=>o.x===e)||{score:0,target:-1};
+  const rank=1+evs.filter(o=>o.score>mine.score+1e-9).length;const entry=[...G.setupLog].reverse().find(l=>l.pid===pid&&l.v===v);
+  if(entry)entry.road={e,score:mine.score,target:mine.target,rank,of:evs.length,best:Math.max(...evs.map(o=>o.score))};}
+const setupOpts=pid=>G.verts.filter(v=>canSettle(v.id,pid,true)&&setupOK(v.id)).map(v=>({id:v.id,...spotEval(v.id,pid)}));
+async function runSetup(gen){G.setupLog=[];
+  const s=G.start,order=[0,1,2,3,3,2,1,0].map(i=>(s+i)%4);
+  log(`🎲 ${G.players[s].name==='Du'?'Du beginnst':G.players[s].name+' beginnt'} (höchster Wurf).`);
+  for(let i=0;i<8;i++){
+    if(gen!==G.gen)return;
+    const pid=order[i],p=G.players[pid];G.cur=pid;renderUI();
+    if(p.bot){
+      toast(`${p.name} gründet eine Siedlung…`,false,900);await sleep(800);if(gen!==G.gen)return;
+      const opts=setupOpts(pid),v=botPickSettlement(pid);logSetupSettlement(pid,v,opts,i<4?1:2);placeSettlement(pid,v,true);if(i>=4)await setupYield(pid,v);renderUI();await sleep(450);
+      const re=botSetupRoad(pid,v);logSetupRoad(pid,v,re);placeRoad(pid,re,true);renderUI();await sleep(300);
+    }else{
+      const vs=G.verts.filter(v=>canSettle(v.id,0,true)&&setupOK(v.id)).map(v=>v.id);
+      const opts=setupOpts(0);const v=await pickTarget('vertex',vs,`${i<4?'1.':'2.'} Siedlung platzieren`);if(gen!==G.gen)return;
+      logSetupSettlement(0,v,opts,i<4?1:2);placeSettlement(0,v,true);if(i>=4)await setupYield(0,v);renderUI();
+      const e=await pickTarget('edge',G.verts[v].edges.filter(e=>G.edges[e].owner<0&&G.edges[e].land!==false),'Straße an die Siedlung legen');if(gen!==G.gen)return;
+      logSetupRoad(0,v,e);placeRoad(0,e,true);renderUI();
+    }
+  }
+  G.phase='main';G.cur=s;G.stats.vpHist=[G.players.map(x=>vp(x,false))];log(`🎉 Das Spiel beginnt! Gegner-Stärke: ${D().n} ${D().i} · ${G.players.slice(1).map(x=>x.emo+' '+x.name).join(', ')}`);beginTurn();
+}
+async function setupYield(pid,v){const g={};let gold=0;G.verts[v].hexes.forEach(h=>{if(G.hexes[h].terrain==='gold')gold++;const r=T2R[G.hexes[h].terrain];if(r&&give(G.players[pid],r,1))g[r]=(g[r]||0)+1;});log(`${pid===0?'Du erhältst':G.players[pid].name+' erhält'} ${resStr(g)||'nichts'}`);
+  if(gold){const gg=[0,0,0,0];gg[pid]=gold;await resolveGold(gg);}}
+async function beginTurn(){
+  if(G.phase!=='main')return;const gen=G.gen;
+  G.rolled=false;G.devPlayed=false;G.shipMoved=false;G.proposed=0;const p=cur();renderUI();
+  if(p.bot){G.busy=true;renderUI();await botTurn(p,gen);if(gen!==G.gen)return;G.busy=false;if(G.phase==='main')endTurn();}
+  else{toast('Du bist dran! 🎲',false,1500);saveGame(true);}
+}
+function endTurn(){const p=cur();p.dev.push(...p.newDev);p.newDev=[];G.stats.turns++;st(p.id).turns++;if(p.id===0&&!p.bot&&G.turnActs===0)st(0).idleTurns++;G.turnActs=0;
+  G.cur=(G.cur+1)%4;if(G.cur===G.start)G.stats.vpHist.push(G.players.map(x=>vp(x,false)));beginTurn();}
+
+/* ================= KI ================= */
+function production(pid){const pr={};G.verts.forEach(v=>{if(v.owner!==pid)return;v.hexes.forEach(h=>{const X=G.hexes[h],r=T2R[X.terrain];if(r)pr[r]=(pr[r]||0)+PIPS[X.num]*(v.type==='city'?2:1);});});return pr;}
+function vval(vid,pid){const v=G.verts[vid],pr=production(pid);let s=0;const seen=new Set();
+  if(G.sea&&G.phase==='main'){const P_=G.players[pid];if(v.hexes.some(h=>G.hexes[h].land&&newIsland(G.hexes[h].island)&&!(P_.islands||[]).includes(G.hexes[h].island)))s+=5;}
+  v.hexes.forEach(h=>{const X=G.hexes[h];if(X.terrain==='gold'){s+=PIPS[X.num]*1.3;return;}const r=T2R[X.terrain];if(!r)return;let k=PIPS[X.num];if(X.id===G.robber)k*=0.5;s+=k;if(!pr[r]&&!seen.has(r))s+=1.6;seen.add(r);if(D().smart){if(G.phase==='setup'&&(r==='ore'||r==='wheat'))s+=k*0.15;if(X.num===2||X.num===12)s-=0.5;}});
+  const P=G.players[pid];if(PW(P,'city'))v.hexes.forEach(h=>{const X=G.hexes[h];if(X.terrain==='mountains'||X.terrain==='fields')s+=PIPS[X.num]*0.3*PW(P,'city');});
+  if(PW(P,'expand'))s+=seen.size*0.6*PW(P,'expand');
+  if(v.harbor)s+=(v.harbor==='any'?1:((pr[v.harbor]||0)>=5?2.2:0.5))*(1+1.8*PW(P,'harbor'));return s;}
+function botPickSettlement(pid){let b=null,bs=-1;G.verts.forEach(v=>{if(!canSettle(v.id,pid,true)||!setupOK(v.id))return;const s=vval(v.id,pid)+Math.random()*D().noise;if(s>bs){bs=s;b=v.id;}});return b;}
+function roadScore(eid,pid){const e=G.edges[eid];let s=0;
+  if(!G.sea){for(const v of[e.a,e.b]){if(G.verts[v].owner>=0&&G.verts[v].owner!==pid)continue;if(canSettle(v,pid,true))s=Math.max(s,vval(v,pid)+2);
+    for(const w of G.verts[v].adj)if(canSettle(w,pid,true))s=Math.max(s,vval(w,pid)*0.6);}
+    return s+Math.random()*D().noise;}
+  // Seefahrer: Breitensuche bis 7 Kanten weit zum besten freien Bauplatz
+  for(const v0 of[e.a,e.b]){if(G.verts[v0].owner>=0&&G.verts[v0].owner!==pid)continue;const seen=new Map([[v0,0]]),q=[v0];
+    while(q.length){const v=q.shift(),d=seen.get(v);if(canSettle(v,pid,true)&&G.verts[v].land)s=Math.max(s,vval(v,pid)+2-d*1.1);if(G.verts[v].hexes.some(h=>G.hexes[h].terrain==='fog'))s=Math.max(s,8-d*1.1);if(d>=7)continue;
+      for(const x of G.verts[v].edges){const E=G.edges[x];if(E.owner>=0&&E.owner!==pid)continue;const w=E.a===v?E.b:E.a;if(seen.has(w)||(G.verts[w].owner>=0&&G.verts[w].owner!==pid))continue;seen.set(w,d+1);q.push(w);}}}
+  if(PW(G.players[pid],'road')){const E=G.edges[eid];if([E.a,E.b].some(v=>G.verts[v].edges.some(x=>x!==eid&&G.edges[x].owner===pid)))s+=2.5*PW(G.players[pid],'road');}
+  return s+Math.random()*D().noise;}
+function botBestConnector(pid,free){const p=G.players[pid];let best=null;
+  const consider=(ids,kind)=>ids.forEach(eid=>{const sc=roadScore(eid,pid);if(!best||sc>best.score)best={eid,kind,score:sc};});
+  if(p.pieces.road>0&&(free||canAfford(p,COST.road)))consider(validRoads(pid),'road');
+  if(G.sea&&p.pieces.ship>0&&(free||canAfford(p,COST.ship)))consider(validShips(pid),'ship');
+  return best;}
+function botSetupRoad(pid,v){let b=null,bs=-1;G.verts[v].edges.forEach(e=>{if(G.edges[e].owner>=0)return;const s=roadScore(e,pid);if(s>bs){bs=s;b=e;}});return b;}
+function botBestRoad(pid){let b=null,bs=-1;validRoads(pid).forEach(e=>{const s=roadScore(e,pid);if(s>bs){bs=s;b=e;}});return b;}
+function botRobberHex(pid){if(G.sea&&Math.random()<0.3){let b=null,bs=1;G.hexes.forEach(h=>{if(h.land||h.terrain!=='sea'||h.id===G.pirate)return;let s=0;G.edges.forEach(e=>{if(e.kind==='ship'&&e.owner>=0&&e.hexes.includes(h.id))s+=e.owner===pid?-5:1+vp(G.players[e.owner],true)/5;});if(s>bs){bs=s;b=h.id;}});if(b!=null)return b;}
+  const me_=G.players[pid];if(PW(me_,'gentle')&&Math.random()<0.6){const calm=G.hexes.filter(h=>h.land!==false&&h.id!==G.robber&&!h.verts.some(v=>G.verts[v].owner>=0));if(calm.length)return calm[rnd(calm.length)].id;}
+  if(!D().robberSmart&&!PW(me_,'aggr')){const ok=G.hexes.filter(h=>h.land!==false&&h.id!==G.robber&&!h.verts.some(v=>G.verts[v].owner===pid));const hit=ok.filter(h=>h.verts.some(v=>G.verts[v].owner>=0));const pool=hit.length&&Math.random()<0.6?hit:ok;return(pool.length?pool:G.hexes.filter(h=>h.id!==G.robber))[rnd(pool.length||1)].id;}
+  const lead=Math.max(...G.players.filter(x=>x.id!==pid).map(x=>vp(x,true)));let b=null,bs=-1e9;G.hexes.forEach(h=>{if(h.id===G.robber||h.land===false)return;let s=0,own=false;
+  h.verts.forEach(id=>{const v=G.verts[id];if(v.owner===pid)own=true;else if(v.owner>=0)s+=(h.num?PIPS[h.num]:0)*(v.type==='city'?2:1)*(1+vp(G.players[v.owner],true)/4)*(vp(G.players[v.owner],true)===lead?1+(D().smart?0.8:0)+PW(me_,'aggr')*1.5:1);});
+  if(own)s-=100;s+=Math.random()*0.5;if(s>bs){bs=s;b=h.id;}});return b;}
+function botDiscard(p,n){for(let i=0;i<n;i++){let m=-1,r=null;shuffle([...RES]).forEach(x=>{if(p.res[x]>m){m=p.res[x];r=x;}});p.res[r]--;G.bank[r]++;}}
+function missing(p,c){let m=0;for(const[r,n]of Object.entries(c))m+=Math.max(0,n-p.res[r]);return m;}
+function botGoal(p){const gs=[],spots=validSettle(p.id).length;
+  if(p.pieces.city>0&&validCity(p.id).length)gs.push('city');
+  if(p.pieces.settlement>0&&spots)gs.push('settlement');
+  if(!spots){const c=G.players[p.id]&&botBestConnector(p.id,true);if(c)gs.push(c.kind);}
+  if(G.deck.length)gs.push('dev');
+  const pr={settlement:0-PW(p,'expand')*0.4,city:0.1-PW(p,'city')*0.5,road:0.2-PW(p,'road')*0.3,ship:0.2-PW(p,'harbor')*0.1,dev:0.7-(PW(p,'dev')+PW(p,'knight'))*0.45};let b=null,bm=1e9;gs.forEach(g=>{const m=missing(p,COST[g])+pr[g];if(m<bm){bm=m;b=g;}});return b;}
+function botTrade(p){if(Math.random()>D().tradeP+PW(p,'harbor')*0.5)return false;const g=botGoal(p);if(!g)return false;const c=COST[g];const need=RES.filter(r=>(c[r]||0)>p.res[r]&&G.bank[r]>0);if(!need.length)return false;
+  for(const r of shuffle([...RES])){const rate=(D().useHarbor||PW(p,'harbor'))?rateOf(p.id,r):4;if(p.res[r]-(c[r]||0)>=rate){st(p.id).bankTrades++;const w=need[0];p.res[r]-=rate;G.bank[r]+=rate;G.bank[w]--;p.res[w]++;log(`🏦 ${p.name} tauscht ${RI[r].repeat(rate)} → ${RI[w]}`);return true;}}
+  return false;}
+const robberOnOwn=pid=>G.robber>=0&&G.hexes[G.robber].verts.some(v=>G.verts[v].owner===pid);
+async function botAct(p){
+  const pid=p.id;
+  if(!G.devPlayed){
+    if(playable(p,'knight')&&(robberOnOwn(pid)||(D().smart&&p.knights>=1&&G.army!==pid)||(p.knights>=2&&G.army!==pid&&D().robberSmart)||Math.random()<D().knightP+PW(p,'knight')*0.6+PW(p,'aggr')*0.2)){await playDev(pid,'knight');return true;}
+    if(playable(p,'roadBuilding')&&botBestConnector(pid,true)&&!validSettle(pid).length){await playDev(pid,'roadBuilding');return true;}
+    if(playable(p,'monopoly')){let br=null,bn=Math.max(2,D().monoMin-Math.round(PW(p,'aggr')*2+PW(p,'dev')))+(PW(p,'gentle')?2:0);RES.forEach(r=>{const n=G.players.reduce((s,o)=>s+(o.id!==pid?o.res[r]:0),0);if(n>bn){bn=n;br=r;}});if(br){await playDev(pid,'monopoly',{res:br});return true;}}
+    if(playable(p,'yearOfPlenty')){const c=COST[botGoal(p)||'city'],rs=[],tmp={...p.res},bk={...G.bank};
+      for(const r of RES)while((c[r]||0)>tmp[r]&&rs.length<2&&bk[r]>0){rs.push(r);tmp[r]++;bk[r]--;}
+      if(rs.length){for(let t=0;rs.length<2&&t<20;t++){const r=RES[rnd(5)];if(bk[r]>0){rs.push(r);bk[r]--;}}if(rs.length===2){await playDev(pid,'yearOfPlenty',{res:rs});return true;}}}
+  }
+  if(p.pieces.city>0&&canAfford(p,COST.city)){const vs=validCity(pid);if(vs.length){placeCity(pid,vs.sort((a,b)=>vval(b,pid)-vval(a,pid))[0]);return true;}}
+  if(p.pieces.settlement>0&&canAfford(p,COST.settlement)){const vs=validSettle(pid);if(vs.length){placeSettlement(pid,vs.sort((a,b)=>vval(b,pid)-vval(a,pid))[0]);return true;}}
+  if((p.pieces.road>0&&canAfford(p,COST.road))||(G.sea&&p.pieces.ship>0&&canAfford(p,COST.ship))){const spots=validSettle(pid).length;if(!spots||(PW(p,'road')&&Math.random()<0.7*PW(p,'road'))||(p.res.wood>=2&&(p.res.brick>=2||(G.sea&&p.res.sheep>=2)))){const c=botBestConnector(pid,false);if(c&&c.score>0.5){(c.kind==='ship'?placeShip:placeRoad)(pid,c.eid);return true;}}}
+  if(G.deck.length&&canAfford(p,COST.dev)&&Math.random()<D().devP+PW(p,'dev')*0.4){const g=botGoal(p);if(g==='dev'||total(p)>=7||Math.random()<(PW(p,'dev')+PW(p,'knight'))*0.45){buyDev(pid);return true;}}
+  if(await botPropose(p))return true;
+  if(botTrade(p))return true;
+  return false;
+}
+async function botTurn(p,gen){
+  await sleep(700);if(gen!==G.gen)return;
+  if(playable(p,'knight')&&robberOnOwn(p.id)){await playDev(p.id,'knight');if(G.phase!=='main'||gen!==G.gen)return;}
+  await rollDice();if(G.phase!=='main'||gen!==G.gen)return;
+  for(let i=0;i<25;i++){await sleep(550);if(gen!==G.gen||G.phase!=='main')return;const did=await botAct(p);renderUI();if(checkWin())return;if(!did)break;}
+  if((D().dumpHand||PW(p,'cautious'))&&G.phase==='main'&&gen===G.gen)for(let t=0;t<4&&total(p)>7;t++){
+    if(G.deck.length&&canAfford(p,COST.dev)){buyDev(p.id);continue;}
+    const need=RES.filter(r=>G.bank[r]>0).sort((a,b)=>p.res[a]-p.res[b])[0];const r=RES.find(r=>r!==need&&p.res[r]>=rateOf(p.id,r)&&p.res[r]>=3);
+    if(!r||!need)break;const rt=rateOf(p.id,r);p.res[r]-=rt;G.bank[r]+=rt;G.bank[need]--;p.res[need]++;st(p.id).bankTrades++;log(`🏦 ${p.name} tauscht ${RI[r].repeat(rt)} → ${RI[need]}`);}
+  renderUI();await sleep(400);
+}
+function botValue(b,r){const pr=production(b.id);let v=1;if(b.res[r]===0)v+=0.6;if(b.res[r]>=4)v-=0.5;if((pr[r]||0)<3)v+=0.4;return v;}
+function botAccept(b,inc,out,proposer){proposer=proposer||G.players[0];
+  if(vp(proposer,true)>=D().leaderBlock+(PW(b,'gentle')?1:0))return false;
+  if((D().smart||PW(b,'aggr'))&&vp(proposer,true)>=vp(b,true)+2)return false;
+  for(const r of RES)if((out[r]||0)>b.res[r])return false;
+  const nIn=RES.reduce((s,r)=>s+(inc[r]||0),0),nOut=RES.reduce((s,r)=>s+(out[r]||0),0);if(!nIn||!nOut)return false;
+  const vin=RES.reduce((s,r)=>s+(inc[r]||0)*botValue(b,r),0);
+  const vout=RES.reduce((s,r)=>s+(out[r]||0)*(botValue(b,r)+(b.res[r]-(out[r]||0)<1?0.3:-0.15)),0);
+  return vin>vout+D().accept-PW(b,'trade')*0.35-PW(b,'gentle')*0.25+PW(b,'cautious')*0.15+PW(b,'aggr')*0.2;
+}
+/* ---- Handelsvorschläge der Computer-Gegner ---- */
+function execTrade(a,b,aGives,aGets){RES.forEach(r=>{a.res[r]-=aGives[r]||0;b.res[r]+=aGives[r]||0;b.res[r]-=aGets[r]||0;a.res[r]+=aGets[r]||0;});
+  st(a.id).playerTrades++;st(b.id).playerTrades++;if(a.id===G.cur||b.id===G.cur)G.turnActs++;}
+async function botPropose(p){
+  if((G.proposed||0)>=D().proposeMax+(PW(p,'trade')>0.5?1:0))return false;
+  const prob=Math.max(0.04,(0.22+0.4*PW(p,'trade')+0.15*PW(p,'gentle'))*D().propose);if(Math.random()>prob)return false;
+  const g=botGoal(p);if(!g)return false;const c=COST[g];
+  const need=RES.filter(r=>(c[r]||0)>p.res[r]);if(!need.length)return false;
+  const sur=RES.filter(r=>!need.includes(r)&&p.res[r]-(c[r]||0)>=1).sort((a,b)=>(p.res[b]-(c[b]||0))-(p.res[a]-(c[a]||0)));if(!sur.length)return false;
+  const want=need[rnd(need.length)],give_=sur[0];let out={[give_]:1},inc={[want]:1};
+  const gen=Math.min(1,D().generous+PW(p,'gentle')*0.25+PW(p,'trade')*0.1),greedy=Math.max(0,D().greedy+PW(p,'aggr')*0.3-PW(p,'gentle')*0.3);
+  if(Math.random()<gen&&p.res[give_]-(c[give_]||0)>=2)out={[give_]:2};
+  else if(Math.random()<greedy){const second=need.find(r=>r!==want&&(c[r]||0)-p.res[r]>=1)||((c[want]||0)-p.res[want]>=2?want:null);if(second)inc[second]=(inc[second]||0)+1;}
+  G.proposed=(G.proposed||0)+1;
+  log(`💬 ${p.emo} ${p.name} bietet ${resStr(out)} für ${resStr(inc)}.`);
+  const me=G.players[0],canMe=RES.every(r=>(inc[r]||0)<=me.res[r]);
+  const skipMe=(D().smart||PW(p,'aggr'))&&vp(me,true)>=vp(p,true)+2;
+  if(canMe&&!skipMe&&!me.bot){const yes=await humanOffer(p,out,inc);if(G.phase!=='main')return true;
+    if(yes){execTrade(p,me,out,inc);log(`🤝 Du tauschst mit ${p.name}: du gibst ${resStr(inc)} und erhältst ${resStr(out)}.`);renderUI();return true;}
+    log(`✋ Du lehnst ${p.name}s Angebot ab.`);}
+  if(D().botBot)for(const b of shuffle(G.players.filter(x=>x.bot&&x!==p))){if(botAccept(b,out,inc,p)){execTrade(p,b,out,inc);log(`🤝 ${b.name} nimmt ${p.name}s Angebot an.`);renderUI();return true;}}
+  log(`💬 Niemand tauscht mit ${p.name}.`);return true;}
+function humanOffer(p,out,inc){return new Promise(res=>{const me=G.players[0];
+  modal(`<h2>Handelsangebot 💬</h2><p class="center"><b>${p.emo} ${p.name}</b> <span class="small">(${(PERSONAS.find(x=>x.k===p.persona)||{}).t||''})</span> schlägt dir einen Tausch vor:</p>
+    <div class="confirm"><div><small>Du gibst</small><div class="big">${resStr(inc)}</div></div><div class="arrow">⇄</div><div><small>Du erhältst</small><div class="big">${resStr(out)}</div></div></div>
+    <p class="center small">Deine Hand danach: ${RES.map(r=>`${RI[r]}${me.res[r]-(inc[r]||0)+(out[r]||0)}`).join(' ')}</p>
+    <p class="center small">Lehnst du ab, fragt ${p.name} die anderen Mitspieler.</p>
+    <div class="row"><button class="btn red" id="ono">❌ Ablehnen</button><button class="btn big green" id="oyes">✅ Annehmen</button></div>`);
+  $('#ono').onclick=()=>{closeModal();res(false);};$('#oyes').onclick=()=>{closeModal();res(true);};});}
+
+/* ================= Rendering ================= */
+const cv=$('#board'),ctx=cv.getContext('2d');
+const stat=document.createElement('canvas'),sctx=stat.getContext('2d');
+let DPR=1,W=0,HH=0,staticDirty=true,userCam=false;
+const cam={u:40,x:0,y:0,fit:40};
+const P=(x,y,z=0)=>[cam.x+x*cam.u,cam.y+y*ISO*cam.u-z*cam.u];
+function fitCam(){const L=G?G.hexes.filter(h=>h.land!==false||h.terrain==='fog'):[];const mx=L.length?Math.max(...L.map(h=>Math.abs(h.x)))+1.6:4.85,my=L.length?Math.max(...L.map(h=>Math.abs(h.y)))+1.9:4.95;
+  const u=Math.min(W/(2*mx),HH/(2*my*ISO+0.6));cam.u=cam.fit=Math.max(18,u);cam.x=W/2;cam.y=HH/2+cam.u*0.1;userCam=false;staticDirty=true;}
+function resize(){const r=cv.getBoundingClientRect();DPR=Math.min(2.5,window.devicePixelRatio||1);W=r.width;HH=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(HH*DPR);if(!userCam)fitCam();staticDirty=true;}
+new ResizeObserver(resize).observe($('#boardWrap'));
+
+function poly(c,pts){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();}
+const lw=()=>Math.max(1.4,cam.u*0.042);
+function hexPts(cx,cy,s,z){const a=[];for(let i=0;i<6;i++){const t=Math.PI/180*(60*i-30);a.push(P(cx+Math.cos(t)*s,cy+Math.sin(t)*s,z));}return a;}
+function prism(c,cx,cy,s,zt,zb,top,side,mode){
+  const T=hexPts(cx,cy,s,zt),B=hexPts(cx,cy,s,zb);
+  for(const i of[1,2]){poly(c,[T[i],T[(i+1)%6],B[(i+1)%6],B[i]]);if(mode!=='stroke'){c.fillStyle=i===1?side:shade(side,-14);c.fill();}if(mode!=='fill')c.stroke();}
+  poly(c,T);if(mode!=='stroke'){c.fillStyle=top;c.fill();}if(mode!=='fill')c.stroke();
+  return T;
+}
+function ell(c,x,y,rx,ry){c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),0,0,Math.PI*2);}
+
+function renderStatic(){
+  stat.width=cv.width;stat.height=cv.height;const c=sctx;c.setTransform(DPR,0,0,DPR,0,0);c.lineJoin='round';c.lineCap='round';
+  const g=c.createLinearGradient(0,0,0,HH);g.addColorStop(0,'#6fd0ee');g.addColorStop(1,'#2a86bd');c.fillStyle=g;c.fillRect(0,0,W,HH);
+  const r=mulberry(11);c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=Math.max(1.5,cam.u*0.04);
+  for(let i=0;i<220;i++){const wx=(r()-.5)*30,wy=(r()-.5)*30;if(G?G.hexes.some(h=>h.land!==false&&Math.hypot(h.x-wx,h.y-wy)<1.4):Math.hypot(wx,wy)<5.2)continue;const[sx,sy]=P(wx,wy,0);if(sx<-30||sx>W+30||sy<-30||sy>HH+30)continue;
+    const k=cam.u*0.13;c.beginPath();c.moveTo(sx-k,sy);c.quadraticCurveTo(sx-k/2,sy-k*0.6,sx,sy);c.quadraticCurveTo(sx+k/2,sy+k*0.6,sx+k,sy);c.stroke();}
+  if(!G)return;
+  const hs=G.hexes.filter(h=>h.land!==false).sort((a,b)=>a.y-b.y||a.x-b.x);
+  if(G.sea){c.strokeStyle='rgba(255,255,255,.22)';c.lineWidth=Math.max(1,cam.u*0.025);c.setLineDash([cam.u*0.08,cam.u*0.08]);G.hexes.forEach(h=>{if(!h.land){poly(c,hexPts(h.x,h.y,1,0));c.stroke();}});c.setLineDash([]);}
+  G.hexes.forEach(h=>{if(h.terrain!=='fog')return;c.lineWidth=lw();c.strokeStyle=OUT;prism(c,h.x,h.y,0.965,H*0.5,0,TC.fog[0],TC.fog[1]);
+    c.fillStyle='rgba(255,255,255,.75)';for(const[dx,dy,r]of[[-0.35,-0.3,0.28],[0.3,-0.2,0.32],[-0.1,0.3,0.3],[0.45,0.35,0.2]]){const[px,py]=P(h.x+dx,h.y+dy,H*0.5);ell(c,px,py,cam.u*r,cam.u*r*0.6);c.fill();}
+    const[px,py]=P(h.x,h.y,H*0.5);c.fillStyle='#5d6b7a';c.font=`700 ${cam.u*0.42}px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText('?',px,py);});
+  // Strand
+  c.strokeStyle=OUT;c.lineWidth=lw()*2.4;hs.forEach(h=>prism(c,h.x,h.y,1.2,0.05,-0.1,0,0,'stroke'));
+  hs.forEach(h=>prism(c,h.x,h.y,1.2,0.05,-0.1,'#f7e2a6','#d9b76a','fill'));
+  // Häfen
+  G.harbors.forEach(hb=>drawHarbor(c,hb));
+  // Felder
+  c.lineWidth=lw();c.strokeStyle=OUT;
+  hs.forEach(h=>{c.lineWidth=lw();c.strokeStyle=OUT;const T=prism(c,h.x,h.y,0.965,H,0,TC[h.terrain][0],TC[h.terrain][1]);
+    c.save();poly(c,hexPts(h.x,h.y,0.88,H));c.strokeStyle='rgba(255,255,255,.28)';c.lineWidth=lw()*0.9;c.stroke();c.restore();
+    drawDecor(c,h);});
+  G.hexes.forEach(h=>{if(h.num)drawToken(c,h);});
+}
+function drawDecor(c,h){
+  const u=cam.u,t=h.terrain;
+  if(t==='fields'){c.save();poly(c,hexPts(h.x,h.y,0.93,H));c.clip();c.fillStyle='rgba(190,120,0,.5)';
+    for(let k=-8;k<=8;k+=2){const y0=h.y+k*0.11;poly(c,[P(h.x-1.2,y0,H),P(h.x+1.2,y0+0.12,H),P(h.x+1.2,y0+0.23,H),P(h.x-1.2,y0+0.11,H)]);c.fill();}c.restore();}
+  if(t==='gold'){c.save();poly(c,hexPts(h.x,h.y,0.93,H));c.clip();c.beginPath();for(let i=0;i<=20;i++){const tt=i/20,[px,py]=P(h.x-1.1+tt*2.2,h.y+0.05+Math.sin(tt*Math.PI*3)*0.18,H);i?c.lineTo(px,py):c.moveTo(px,py);}
+    c.strokeStyle=OUT;c.lineWidth=u*0.2;c.stroke();c.strokeStyle='#3fa9e0';c.lineWidth=u*0.15;c.stroke();c.strokeStyle='rgba(255,255,255,.6)';c.lineWidth=u*0.03;c.stroke();c.restore();}
+  if(t==='desert'){c.strokeStyle='rgba(160,120,50,.55)';c.lineWidth=Math.max(1,u*0.035);for(const[dx,dy]of[[0.05,-0.45],[-0.5,0.2],[0.5,0.22]]){const[px,py]=P(h.x+dx,h.y+dy,H);c.beginPath();c.arc(px,py+u*0.08,u*0.17,Math.PI*1.15,Math.PI*1.85);c.stroke();}}
+  h.decor.forEach(d=>{const[px,py]=P(h.x+d.x,h.y+d.y,H),k=u*d.s;c.strokeStyle=OUT;c.lineWidth=Math.max(1.3,u*0.035);
+    if(t==='forest')simpleTree(c,px,py,k);
+    else if(t==='pasture')sheep(c,px,py,k);
+    else if(t==='fields')sheaf(c,px,py,k);
+    else if(t==='hills')bricks(c,px,py,k);
+    else if(t==='mountains')peak(c,px,py,k,0.4);
+    else if(t==='desert'&&d.v===0)cactus(c,px,py,k);
+    else if(t==='gold')nugget(c,px,py,k);});
+}
+function simpleTree(c,x,y,k){shadowE(c,x,y,k*0.13);c.fillStyle='#6b3f1d';c.fillRect(x-k*0.03,y-k*0.09,k*0.06,k*0.09);c.strokeRect(x-k*0.03,y-k*0.09,k*0.06,k*0.09);
+  c.beginPath();c.moveTo(x,y-k*0.42);c.lineTo(x+k*0.15,y-k*0.08);c.lineTo(x-k*0.15,y-k*0.08);c.closePath();c.fillStyle='#16571f';c.fill();c.stroke();}
+function shadowE(c,x,y,rx){c.fillStyle='rgba(0,0,0,.2)';ell(c,x+rx*0.2,y,rx,rx*0.4);c.fill();}
+function tree(c,x,y,k,v){shadowE(c,x,y,k*0.13);
+  c.fillStyle='#7a4a24';c.fillRect(x-k*0.025,y-k*0.1,k*0.05,k*0.1);c.strokeRect(x-k*0.025,y-k*0.1,k*0.05,k*0.1);
+  if(v>0.7){ell(c,x,y-k*0.22,k*0.13,k*0.14);c.fillStyle='#4fb05a';c.fill();c.stroke();ell(c,x+k*0.04,y-k*0.19,k*0.07,k*0.08);c.fillStyle='rgba(20,80,30,.35)';c.fill();return;}
+  const g=v<0.35?['#2e8b3e','#1f6b2c']:['#3fa34d','#2a7a36'];
+  for(let t=0;t<2;t++){const by=y-k*(0.07+t*0.12),w=k*(0.15-t*0.035),ht=k*0.22;
+    c.beginPath();c.moveTo(x,by-ht);c.lineTo(x+w,by);c.lineTo(x-w,by);c.closePath();c.fillStyle=g[0];c.fill();
+    c.beginPath();c.moveTo(x,by-ht);c.lineTo(x+w,by);c.lineTo(x,by);c.closePath();c.fillStyle=g[1];c.fill();
+    c.beginPath();c.moveTo(x,by-ht);c.lineTo(x+w,by);c.lineTo(x-w,by);c.closePath();c.stroke();}}
+function sheep(c,x,y,k){shadowE(c,x,y,k*0.12);c.beginPath();c.moveTo(x-k*0.05,y-k*0.05);c.lineTo(x-k*0.05,y);c.moveTo(x+k*0.05,y-k*0.05);c.lineTo(x+k*0.05,y);c.stroke();
+  c.fillStyle='#fff';for(const[dx,dy,r]of[[-0.06,-0.08,0.05],[0,-0.11,0.055],[0.06,-0.08,0.05],[0,-0.06,0.06]]){ell(c,x+dx*k,y+dy*k,r*k,r*k*0.85);c.fill();c.stroke();}
+  c.fillStyle='#fff';for(const[dx,dy,r]of[[-0.06,-0.08,0.05],[0,-0.11,0.055],[0.06,-0.08,0.05],[0,-0.06,0.06]]){ell(c,x+dx*k,y+dy*k,r*k-1,r*k*0.85-1);c.fill();}
+  ell(c,x+k*0.11,y-k*0.1,k*0.042,k*0.034);c.fillStyle='#333';c.fill();c.stroke();}
+function bush(c,x,y,k){shadowE(c,x,y,k*0.1);ell(c,x,y-k*0.05,k*0.09,k*0.06);c.fillStyle='#6fbf3c';c.fill();c.stroke();ell(c,x-k*0.02,y-k*0.07,k*0.025,k*0.02);c.fillStyle='#fff8';c.fill();}
+function sheaf(c,x,y,k){shadowE(c,x,y,k*0.09);c.strokeStyle='#8a6410';c.lineWidth=Math.max(1,k*0.022);for(let i=-2;i<=2;i++){c.beginPath();c.moveTo(x,y);c.lineTo(x+i*k*0.035,y-k*0.2);c.stroke();}
+  c.fillStyle='#e8a91c';c.strokeStyle=OUT;c.lineWidth=Math.max(1,k*0.02);for(let i=-2;i<=2;i++){c.beginPath();c.ellipse(x+i*k*0.035,y-k*0.23,k*0.022,k*0.045,i*0.2,0,7);c.fill();c.stroke();}
+  c.fillStyle='#b5651d';c.fillRect(x-k*0.04,y-k*0.1,k*0.08,k*0.025);}
+function bricks(c,x,y,k){shadowE(c,x,y,k*0.15);const w=k*0.13,h=k*0.09,d=k*0.07,fl=x-w,fr=x+w*0.5;
+  poly(c,[[fr,y],[fr+d,y-d*0.6],[fr+d,y-h-d*0.6],[fr,y-h]]);c.fillStyle='#94391b';c.fill();c.stroke();
+  poly(c,[[fl,y-h],[fr,y-h],[fr+d,y-h-d*0.6],[fl+d,y-h-d*0.6]]);c.fillStyle='#e8835a';c.fill();c.stroke();
+  poly(c,[[fl,y],[fr,y],[fr,y-h],[fl,y-h]]);c.fillStyle='#c4532a';c.fill();c.stroke();
+  c.strokeStyle='rgba(60,20,10,.6)';c.lineWidth=1;c.beginPath();c.moveTo(fl,y-h/2);c.lineTo(fr,y-h/2);c.moveTo((fl+fr)/2,y);c.lineTo((fl+fr)/2,y-h/2);c.moveTo(fl+(fr-fl)*0.25,y-h/2);c.lineTo(fl+(fr-fl)*0.25,y-h);c.moveTo(fl+(fr-fl)*0.75,y-h/2);c.lineTo(fl+(fr-fl)*0.75,y-h);c.stroke();c.strokeStyle=OUT;}
+function mound(c,x,y,k){c.beginPath();c.ellipse(x,y,k*0.17,k*0.13,0,Math.PI,Math.PI*2);c.closePath();c.fillStyle='#c96a33';c.fill();c.stroke();c.beginPath();c.ellipse(x-k*0.04,y-k*0.06,k*0.05,k*0.03,0,0,7);c.fillStyle='#e8935c';c.fill();}
+function peak(c,x,y,k,v){const w=k*0.25,h=k*(0.38+v*0.12);shadowE(c,x,y,w);
+  poly(c,[[x-w,y],[x,y-h],[x,y]]);c.fillStyle='#6f7a86';c.fill();poly(c,[[x,y-h],[x+w,y],[x,y]]);c.fillStyle='#4c5661';c.fill();
+  poly(c,[[x-w,y],[x,y-h],[x+w,y]]);c.stroke();
+  poly(c,[[x-w*0.36,y-h*0.64],[x,y-h],[x+w*0.36,y-h*0.64],[x+w*0.14,y-h*0.56],[x,y-h*0.67],[x-w*0.16,y-h*0.55]]);c.fillStyle='#fff';c.fill();c.stroke();}
+function cactus(c,x,y,k){shadowE(c,x,y,k*0.07);c.fillStyle='#4caf50';const rr=(a,b,w,h)=>{c.beginPath();c.roundRect(a,b,w,h,w/2);c.fill();c.stroke();};
+  rr(x-k*0.1,y-k*0.2,k*0.045,k*0.1);rr(x+k*0.055,y-k*0.24,k*0.045,k*0.11);rr(x-k*0.035,y-k*0.3,k*0.07,k*0.3);}
+function nugget(c,x,y,k){shadowE(c,x,y,k*0.11);c.lineWidth=Math.max(1.2,k*0.03);c.strokeStyle=OUT;
+  for(const[dx,dy,r]of[[-0.05,-0.04,0.07],[0.06,-0.05,0.055],[0.0,-0.11,0.05]]){c.beginPath();c.ellipse(x+dx*k,y+dy*k,r*k,r*k*0.8,0.4,0,7);c.fillStyle='#ffd23f';c.fill();c.stroke();c.beginPath();c.ellipse(x+dx*k-r*k*0.3,y+dy*k-r*k*0.3,r*k*0.25,r*k*0.18,0,0,7);c.fillStyle='#fff';c.fill();}
+  c.fillStyle='#fff';c.font=`${k*0.12}px sans-serif`;c.textAlign='center';c.fillText('✦',x+k*0.12,y-k*0.18);}
+function rock(c,x,y,k){c.beginPath();c.ellipse(x,y,k*0.09,k*0.06,0,Math.PI,Math.PI*2);c.closePath();c.fillStyle='#b8a27a';c.fill();c.stroke();}
+function drawToken(c,h){const[x,y]=P(h.x,h.y,H),u=cam.u,r=u*0.27;
+  c.fillStyle='rgba(0,0,0,.3)';ell(c,x+u*0.035,y+u*0.04,r,r*0.78);c.fill();
+  ell(c,x,y,r,r*0.78);c.fillStyle='#fdf1d2';c.fill();c.lineWidth=lw();c.strokeStyle=OUT;c.stroke();
+  ell(c,x,y,r*0.8,r*0.6);c.strokeStyle='rgba(180,140,80,.5)';c.lineWidth=1;c.stroke();
+  const red=h.num===6||h.num===8;c.fillStyle=red?'#d62d20':'#222';c.font=`700 ${u*(red?0.29:0.25)}px ${FONT}`;c.textAlign='center';c.textBaseline='middle';c.fillText(h.num,x,y-u*0.035);
+  const n=PIPS[h.num];for(let i=0;i<n;i++){ell(c,x+(i-(n-1)/2)*u*0.05,y+u*0.13,u*0.018,u*0.018);c.fill();}}
+function drawHarbor(c,hb){const u=cam.u,e=G.edges[hb.edge],[bx,by]=P(hb.x,hb.y,0);c.lineCap='round';
+  for(const vid of[e.a,e.b]){const v=G.verts[vid],[vx,vy]=P(v.x+(hb.x-v.x)*0.1,v.y+(hb.y-v.y)*0.1,0.05);c.strokeStyle=OUT;c.lineWidth=u*0.1+lw()*1.8;c.beginPath();c.moveTo(vx,vy);c.lineTo(bx,by);c.stroke();c.strokeStyle='#b07a43';c.lineWidth=u*0.1;c.stroke();}
+  const r=u*0.27,cy=by-u*0.06;c.fillStyle='rgba(0,0,0,.3)';ell(c,bx+u*0.03,cy+u*0.04,r,r*0.88);c.fill();
+  ell(c,bx,cy,r,r*0.88);c.fillStyle=hb.type==='any'?'#fff8e7':'#fff';c.fill();c.lineWidth=lw();c.strokeStyle=OUT;c.stroke();
+  c.textAlign='center';c.textBaseline='middle';c.font=`${u*0.19}px sans-serif`;c.fillText(hb.type==='any'?'⚓':RI[hb.type],bx,cy-u*0.07);
+  c.font=`700 ${u*0.14}px ${FONT}`;c.fillStyle='#222';c.fillText(hb.type==='any'?'3:1':'2:1',bx,cy+u*0.12);}
+
+function popScale(t0){if(!t0)return 1;const t=(performance.now()-t0)/420;if(t>=1)return 1;const c1=1.9,c3=c1+1;return 1+c3*Math.pow(t-1,3)+c1*Math.pow(t-1,2);}
+function drawRoad(c,e,p){const A=G.verts[e.a],B=G.verts[e.b],k=0.17;const s=popScale(e.t0);
+  const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,hx=(B.x-A.x)/2*(1-2*k)*s,hy=(B.y-A.y)/2*(1-2*k)*s;
+  const[x1,y1]=P(mx-hx,my-hy,H),[x2,y2]=P(mx+hx,my+hy,H),u=cam.u,w=u*0.13,dz=u*0.04;
+  c.lineCap='round';c.strokeStyle=OUT;c.lineWidth=w+lw()*2;
+  c.beginPath();c.moveTo(x1,y1+dz);c.lineTo(x2,y2+dz);c.stroke();c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+  c.strokeStyle=p.dark;c.lineWidth=w;c.beginPath();c.moveTo(x1,y1+dz);c.lineTo(x2,y2+dz);c.stroke();
+  c.strokeStyle=p.color;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
+function house(c,x,y,s,p){const w=s*0.12,bh=s*0.12,rh=s*0.12,dx=s*0.1,dy=-s*0.06,fl=x-w*0.95,fr=fl+w*1.45,top=y-bh,ax=(fl+fr)/2;
+  poly(c,[[fr,y],[fr+dx,y+dy],[fr+dx,top+dy],[fr,top]]);c.fillStyle=p.dark;c.fill();c.stroke();
+  poly(c,[[ax,top-rh],[ax+dx,top-rh+dy],[fr+dx,top+dy],[fr,top]]);c.fillStyle=shade(p.dark,-20);c.fill();c.stroke();
+  poly(c,[[fl,y],[fr,y],[fr,top],[ax,top-rh],[fl,top]]);c.fillStyle=p.color;c.fill();c.stroke();
+  c.fillStyle=OUT;c.fillRect(ax-w*0.17,y-bh*0.6,w*0.34,bh*0.6);}
+function drawBuilding(c,v){const p=G.players[v.owner],[x,y0]=P(v.x,v.y,H),s=cam.u*1.5*popScale(v.t0),y=y0+cam.u*0.05;
+  c.lineWidth=Math.max(1.3,cam.u*0.035);c.strokeStyle=OUT;c.lineJoin='round';
+  c.fillStyle='rgba(0,0,0,.3)';ell(c,x+s*0.04,y,s*0.2,s*0.08);c.fill();
+  if(v.type==='settlement'){house(c,x,y,s,p);return;}
+  const w=s*0.17,bh=s*0.11,dx=s*0.12,dy=-s*0.07,fl=x-w*1.05,fr=fl+w*1.6,top=y-bh;
+  poly(c,[[fr,y],[fr+dx,y+dy],[fr+dx,top+dy],[fr,top]]);c.fillStyle=p.dark;c.fill();c.stroke();
+  poly(c,[[fl,top],[fr,top],[fr+dx,top+dy],[fl+dx,top+dy]]);c.fillStyle=shade(p.color,25);c.fill();c.stroke();
+  poly(c,[[fl,y],[fr,y],[fr,top],[fl,top]]);c.fillStyle=p.color;c.fill();c.stroke();
+  c.fillStyle=OUT;for(let i=0;i<3;i++)c.fillRect(fl+w*0.2+i*w*0.48,y-bh*0.65,w*0.2,bh*0.3);
+  house(c,fl+w*0.75,top+dy*0.45,s*0.95,p);}
+function boat(c,x,y,u,hull,sail,dark){c.lineWidth=Math.max(1.2,u*0.03);c.strokeStyle=OUT;
+  c.fillStyle='rgba(0,0,0,.25)';ell(c,x+u*0.03,y+u*0.02,u*0.2,u*0.05);c.fill();
+  c.beginPath();c.moveTo(x-u*0.2,y-u*0.07);c.lineTo(x+u*0.2,y-u*0.07);c.lineTo(x+u*0.13,y+u*0.02);c.lineTo(x-u*0.13,y+u*0.02);c.closePath();c.fillStyle=hull;c.fill();c.stroke();
+  c.beginPath();c.moveTo(x,y-u*0.07);c.lineTo(x,y-u*0.4);c.stroke();
+  c.beginPath();c.moveTo(x+u*0.015,y-u*0.38);c.quadraticCurveTo(x+u*0.2,y-u*0.24,x+u*0.015,y-u*0.1);c.closePath();c.fillStyle=sail;c.fill();c.stroke();
+  c.beginPath();c.moveTo(x-u*0.015,y-u*0.34);c.lineTo(x-u*0.15,y-u*0.12);c.lineTo(x-u*0.015,y-u*0.12);c.closePath();c.fillStyle=dark||sail;c.fill();c.stroke();}
+function drawShip(c,e,p){const A=G.verts[e.a],B=G.verts[e.b],s=popScale(e.t0),[x,y]=P((A.x+B.x)/2,(A.y+B.y)/2,0.03),u=cam.u*1.3*s;
+  const[x1,y1]=P(A.x,A.y,0),[x2,y2]=P(B.x,B.y,0);c.strokeStyle=p.color;c.globalAlpha=0.55;c.lineWidth=cam.u*0.05;c.setLineDash([cam.u*0.06,cam.u*0.07]);c.beginPath();c.moveTo(x1+(x2-x1)*0.2,y1+(y2-y1)*0.2);c.lineTo(x1+(x2-x1)*0.8,y1+(y2-y1)*0.8);c.stroke();c.setLineDash([]);c.globalAlpha=1;
+  boat(c,x,y,u,p.color,'#fffdf5',p.dark==='#9c967f'?'#e8e2cf':shade(p.color,40));}
+function drawPirate(c,now){const h=G.hexes[G.pirate];if(!h)return;let wx=h.x,wy=h.y,lift=0;
+  if(G.pirAnim){const t=(now-G.pirAnim.t0)/650;if(t<1){const a=G.hexes[G.pirAnim.from];wx=a.x+(wx-a.x)*t;wy=a.y+(wy-a.y)*t;lift=Math.sin(t*Math.PI)*0.4;}else G.pirAnim=null;}
+  const[x,y]=P(wx,wy,0),u=cam.u*1.6;boat(c,x,y-lift*cam.u,u,'#2a2a33','#3d3d4c','#2a2a33');
+  c.fillStyle='#fff';c.font=`${u*0.13}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText('☠',x+u*0.075,y-lift*cam.u-u*0.25);}
+function drawRobber(c,now){const h=G.hexes[G.robber];if(!h)return;let wx=h.x-0.37,wy=h.y+0.05,lift=0;
+  if(G.robAnim&&G.robAnim.from<0)G.robAnim=null;if(G.robAnim){const t=(now-G.robAnim.t0)/550;if(t<1){const a=G.hexes[G.robAnim.from],fx=a.x-0.37,fy=a.y+0.05;wx=fx+(wx-fx)*t;wy=fy+(wy-fy)*t;lift=Math.sin(t*Math.PI)*0.9;}else G.robAnim=null;}
+  const[x,y]=P(wx,wy,H),u=cam.u,yy=y-lift*u;c.lineWidth=lw();c.strokeStyle=OUT;
+  c.fillStyle='rgba(0,0,0,.3)';ell(c,x+u*0.03,y,u*0.13,u*0.05);c.fill();
+  ell(c,x,yy,u*0.12,u*0.045);c.fillStyle='#2a2a33';c.fill();c.stroke();
+  c.beginPath();c.moveTo(x-u*0.11,yy);c.quadraticCurveTo(x-u*0.13,yy-u*0.2,x-u*0.05,yy-u*0.27);c.lineTo(x+u*0.05,yy-u*0.27);c.quadraticCurveTo(x+u*0.13,yy-u*0.2,x+u*0.11,yy);c.closePath();c.fillStyle='#3d3d4c';c.fill();c.stroke();
+  ell(c,x,yy-u*0.34,u*0.08,u*0.08);c.fillStyle='#4a4a5c';c.fill();c.stroke();
+  ell(c,x-u*0.025,yy-u*0.37,u*0.022,u*0.022);c.fillStyle='rgba(255,255,255,.6)';c.fill();
+  c.beginPath();c.moveTo(x-u*0.06,yy-u*0.22);c.quadraticCurveTo(x-u*0.08,yy-u*0.1,x-u*0.04,yy-u*0.03);c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=Math.max(1,u*0.02);c.stroke();}
+function drawPick(c,t){const pl=G.pick,u=cam.u,pulse=0.5+0.5*Math.sin(t/170),col=cur().color;
+  if(pl.kind==='vertex')pl.ids.forEach(id=>{const v=G.verts[id],[x,y]=P(v.x,v.y,H),built=v.owner>=0,r=u*(built?0.25:0.1)+u*0.035*pulse;
+    ell(c,x,y-(built?u*0.1:0),r,r*(built?0.9:0.8));c.fillStyle=built?'rgba(255,230,80,.35)':'rgba(255,255,255,.85)';c.fill();c.lineWidth=lw()*1.2;c.strokeStyle=built?'#ffd23f':OUT;c.stroke();
+    if(!built){ell(c,x,y,r*0.5,r*0.4);c.fillStyle=col;c.fill();}});
+  else if(pl.kind==='edge')pl.ids.forEach(id=>{const e=G.edges[id],A=G.verts[e.a],B=G.verts[e.b];
+    const[x1,y1]=P(A.x+(B.x-A.x)*0.2,A.y+(B.y-A.y)*0.2,H),[x2,y2]=P(B.x+(A.x-B.x)*0.2,B.y+(A.y-B.y)*0.2,H);
+    c.lineCap='round';c.strokeStyle=OUT;c.lineWidth=u*0.12+lw()*2;c.globalAlpha=0.5+0.4*pulse;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();
+    c.strokeStyle='#fff';c.lineWidth=u*0.12;c.stroke();c.setLineDash([u*0.08,u*0.08]);c.strokeStyle=col;c.lineWidth=u*0.06;c.stroke();c.setLineDash([]);c.globalAlpha=1;});
+  else if(pl.kind==='hex')pl.ids.forEach(id=>{const h=G.hexes[id],[x,y]=P(h.x,h.y,H),r=u*(0.4+0.05*pulse);
+    ell(c,x,y,r,r*0.78);c.lineWidth=lw()*3.2;c.strokeStyle=OUT;c.stroke();c.lineWidth=lw()*1.8;c.strokeStyle='#ffd23f';c.stroke();});}
+function draw(t){
+  requestAnimationFrame(draw);
+  if(!W)return;
+  if(staticDirty){renderStatic();staticDirty=false;}
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(stat,0,0);ctx.setTransform(DPR,0,0,DPR,0,0);ctx.lineJoin='round';
+  if(!G)return;
+  if(G.flash){const a=1-(t-G.flash.t0)/1400;if(a<=0)G.flash=null;else G.flash.ids.forEach(id=>{const h=G.hexes[id];poly(ctx,hexPts(h.x,h.y,0.93,H));ctx.fillStyle=`rgba(255,250,180,${0.35*a})`;ctx.fill();ctx.lineWidth=cam.u*0.08;ctx.strokeStyle=`rgba(255,215,60,${a})`;ctx.stroke();});}
+  if(G.pick&&G.pick.kind==='edge')drawPick(ctx,t);
+  G.edges.forEach(e=>{if(e.owner>=0&&e.kind!=='ship')drawRoad(ctx,e,G.players[e.owner]);});
+  if(G.sea){G.edges.forEach(e=>{if(e.owner>=0&&e.kind==='ship')drawShip(ctx,e,G.players[e.owner]);});drawPirate(ctx,t);}
+  const items=[];G.verts.forEach(v=>{if(v.owner>=0)items.push([v.y,()=>drawBuilding(ctx,v)]);});
+  if(G.robber>=0)items.push([G.hexes[G.robber].y+0.05,()=>drawRobber(ctx,t)]);
+  items.sort((a,b)=>a[0]-b[0]).forEach(i=>i[1]());
+  if(G.pick&&G.pick.kind!=='edge')drawPick(ctx,t);
+}
+requestAnimationFrame(draw);
+
+/* ================= Eingabe ================= */
+const ptrs=new Map();let gest=null;
+const loc=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const p=loc(e);ptrs.set(e.pointerId,p);
+  if(ptrs.size===1)gest={type:'tap',sx:p.x,sy:p.y,lx:p.x,ly:p.y};
+  else if(ptrs.size===2){const[a,b]=[...ptrs.values()];gest={type:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y),u0:cam.u,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,cx:cam.x,cy:cam.y};}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!gest)return;const p=loc(e);ptrs.set(e.pointerId,p);
+  if(gest.type==='pinch'&&ptrs.size===2){const[a,b]=[...ptrs.values()],d=Math.hypot(a.x-b.x,a.y-b.y),nu=Math.max(cam.fit*0.7,Math.min(cam.fit*3.2,gest.u0*d/gest.d0)),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    cam.x=mx-(gest.mx-gest.cx)/gest.u0*nu;cam.y=my-(gest.my-gest.cy)/gest.u0*nu;cam.u=nu;userCam=true;staticDirty=true;}
+  else if(gest.type==='tap'||gest.type==='pan'){if(gest.type==='tap'&&Math.hypot(p.x-gest.sx,p.y-gest.sy)>9)gest.type='pan';
+    if(gest.type==='pan'){cam.x+=p.x-gest.lx;cam.y+=p.y-gest.ly;userCam=true;staticDirty=true;}gest.lx=p.x;gest.ly=p.y;}});
+function ptrEnd(e){if(!ptrs.has(e.pointerId))return;const p=loc(e);ptrs.delete(e.pointerId);if(gest&&gest.type==='tap'&&e.type==='pointerup')handleTap(p.x,p.y);if(ptrs.size===0)gest=null;else if(gest&&gest.type==='pinch')gest={type:'pan',lx:[...ptrs.values()][0].x,ly:[...ptrs.values()][0].y};}
+cv.addEventListener('pointerup',ptrEnd);cv.addEventListener('pointercancel',ptrEnd);
+cv.addEventListener('wheel',e=>{e.preventDefault();const p=loc(e),nu=Math.max(cam.fit*0.7,Math.min(cam.fit*3.2,cam.u*(e.deltaY<0?1.12:0.89)));cam.x=p.x-(p.x-cam.x)/cam.u*nu;cam.y=p.y-(p.y-cam.y)/cam.u*nu;cam.u=nu;userCam=true;staticDirty=true;},{passive:false});
+function handleTap(x,y){if(!G||!G.pick)return;const pl=G.pick;let best=null,bd=1e9,th;
+  if(pl.kind==='vertex'){th=Math.max(cam.u*0.55,24);pl.ids.forEach(id=>{const v=G.verts[id],[sx,sy]=P(v.x,v.y,H),d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=id;}});}
+  else if(pl.kind==='edge'){th=Math.max(cam.u*0.5,22);pl.ids.forEach(id=>{const e=G.edges[id],A=G.verts[e.a],B=G.verts[e.b],[sx,sy]=P((A.x+B.x)/2,(A.y+B.y)/2,H),d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=id;}});}
+  else{th=cam.u*0.95;pl.ids.forEach(id=>{const h=G.hexes[id],[sx,sy]=P(h.x,h.y,H),d=Math.hypot(sx-x,(sy-y)/ISO);if(d<bd){bd=d;best=id;}});}
+  if(best!=null&&bd<=th){G.pick=null;hideToast();renderUI();pl.res(best);}}
+function pickTarget(kind,ids,msg,cancel){return new Promise(res=>{G.pick={kind,ids,res,cancel};toast(msg,true);renderUI();});}
+
+/* ================= UI ================= */
+let toastT=null;
+function toast(m,sticky,ms=1800){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);if(!sticky)toastT=setTimeout(()=>t.classList.remove('show'),ms);}
+function hideToast(){$('#toast').classList.remove('show');}
+function renderLog(){$('#log').innerHTML=G?G.logs.slice(0,30).map(l=>`<div>${l}</div>`).join(''):'';}
+const DIE={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function setDie(el,n){el.innerHTML=Array.from({length:9},(_,i)=>`<i class="${DIE[n].includes(i)?'on':''}"></i>`).join('');}
+async function animDice(a,b){const d1=$('#d1'),d2=$('#d2');d1.classList.add('shake');d2.classList.add('shake');$('#sum').textContent='';
+  for(let i=0;i<9;i++){setDie(d1,1+rnd(6));setDie(d2,1+rnd(6));await sleep(60);}
+  d1.classList.remove('shake');d2.classList.remove('shake');setDie(d1,a);setDie(d2,b);$('#sum').textContent=a+b;await sleep(250);}
+
+function renderUI(){
+  if(!G)return;
+  $('#players').innerHTML=G.players.map(p=>{const v=vp(p,p.id!==0);return`<div class="pl ${p.id===G.cur&&G.phase!=='over'?'active':''}" style="--c:${p.color}">
+    <div class="pn"><span class="dot"></span>${p.emo?p.emo+' ':''}${p.name}</div>
+    <div class="ps"><b>${v}</b>⭐ 🃏${total(p)} 📜${p.dev.length+p.newDev.length}</div>
+    <div class="pb"><span class="${G.longest===p.id?'on':''}">🛣️${p.roadLen}</span><span class="${G.army===p.id?'on':''}">⚔️${p.knights}</span></div></div>`;}).join('');
+  document.querySelectorAll('#players .pl').forEach((el,i)=>el.onclick=()=>showPersona(i));
+  const me=G.players[0],prev=G.prevHand||{};
+  $('#hand').innerHTML=RES.map(r=>`<div class="rc ${prev[r]!==undefined&&me.res[r]>prev[r]?'bump':''}"><span class="ri">${RI[r]}</span><b>${me.res[r]}</b><small>${RN[r]}</small></div>`).join('')+
+    `<div class="rc dev" id="devBtn"><span class="ri">📜</span><b>${me.dev.length+me.newDev.length}</b><small>Karten</small></div>`;
+  G.prevHand={...me.res};
+  $('#devBtn').onclick=()=>showDevModal();
+  const A=$('#actions');let h='';
+  if(G.pick&&G.pick.cancel)h=`<button class="btn red" id="aCancel">✖ Abbrechen</button>`;
+  else if(G.phase==='over')h=`<button class="btn blue" id="aRes">📊 Auswertung</button><button class="btn big green" id="aNew">🔄 Neues Spiel</button>`;
+  else if(G.phase==='intro')h='';
+  else if(G.phase==='setup')h=`<span class="wait">${G.cur===0?'👆 Tippe auf eine markierte Stelle':'⏳ '+cur().name+' platziert…'}</span>`;
+  else if(G.cur!==0||G.busy||G.pick)h=`<span class="wait">${G.cur===0?'👆 Wähle auf dem Spielbrett':'⏳ '+cur().name+' ist am Zug…'}</span>`;
+  else if(!G.rolled)h=`<button class="btn big" id="aRoll">🎲 Würfeln</button>${me.dev.some(d=>d!=='vp')&&!G.devPlayed?'<button class="btn purple" id="aDev">📜 Karte spielen</button>':''}`;
+  else{const c=k=>canAfford(me,COST[k]);
+    h=`<button class="btn" id="bRoad" ${c('road')&&me.pieces.road&&validRoads(0).length?'':'disabled'}>🛤️ Straße<small>🌲🧱</small></button>
+      ${G.sea?`<button class="btn" id="bShip" ${c('ship')&&me.pieces.ship&&validShips(0).length?'':'disabled'}>⛵ Schiff<small>🌲🐑</small></button><button class="btn blue" id="bMove" ${!G.shipMoved&&movableShips(0).length?'':'disabled'}>↪️ Versetzen<small>1× pro Zug</small></button>`:''}
+      <button class="btn" id="bSet" ${c('settlement')&&me.pieces.settlement&&validSettle(0).length?'':'disabled'}>🏠 Siedlung<small>🌲🧱🐑🌾</small></button>
+      <button class="btn" id="bCity" ${c('city')&&me.pieces.city&&validCity(0).length?'':'disabled'}>🏰 Stadt<small>🌾🌾🪨🪨🪨</small></button>
+      <button class="btn purple" id="bDev" ${c('dev')&&G.deck.length?'':'disabled'}>📜 Kaufen<small>🐑🌾🪨</small></button>
+      <button class="btn blue" id="bTrade">🤝 Handel</button>
+      <button class="btn green" id="bEnd">➡️ Fertig</button>`;}
+  A.innerHTML=h;
+  const on=(id,f)=>{const el=document.getElementById(id);if(el)el.onclick=f;};
+  on('aCancel',()=>{const p=G.pick;G.pick=null;hideToast();renderUI();p.res(null);});
+  on('aNew',()=>startScreen());
+  on('aRes',()=>G.showWin&&G.showWin());
+  on('aRoll',()=>act(rollDice));
+  on('aDev',()=>showDevModal());
+  on('bRoad',()=>act(async()=>{const id=await pickTarget('edge',validRoads(0),'Wo soll die Straße hin?',true);if(id!=null)placeRoad(0,id);}));
+  on('bShip',()=>act(async()=>{const id=await pickTarget('edge',validShips(0),'Wo soll das Schiff hin?',true);if(id!=null)placeShip(0,id);}));
+  on('bMove',()=>act(async()=>{const from=await pickTarget('edge',movableShips(0),'Welches Schiff versetzen? (offenes Ende)',true);if(from==null)return;
+    const E=G.edges[from];E.owner=-1;const ids=validShips(0).filter(x=>x!==from);E.owner=0;if(!ids.length){toast('Kein freier Platz für das Schiff');return;}
+    const to=await pickTarget('edge',ids,'Wohin soll das Schiff segeln?',true);if(to!=null)moveShip(0,from,to);}));
+  on('bSet',()=>act(async()=>{const id=await pickTarget('vertex',validSettle(0),'Wo soll die Siedlung hin?',true);if(id!=null)placeSettlement(0,id);}));
+  on('bCity',()=>act(async()=>{const id=await pickTarget('vertex',validCity(0),'Welche Siedlung wird zur Stadt?',true);if(id!=null)placeCity(0,id);}));
+  on('bDev',()=>act(async()=>{buyDev(0);}));
+  on('bTrade',()=>showTrade());
+  on('bEnd',()=>{G.pick=null;hideToast();endTurn();});
+}
+async function act(fn){if(G.busy)return;G.busy=true;renderUI();try{await fn();}finally{if(G.phase!=='over'){G.busy=false;}renderUI();if(!checkWin())saveGame(true);}}
+
+/* ---- Modals ---- */
+function modal(html){$('#mc').innerHTML=html;$('#modal').classList.remove('hidden');}
+function closeModal(){$('#modal').classList.add('hidden');}
+function counterRow(sel,max,prefix){return`<div class="row">${RES.map(r=>`<div class="cnt"><div class="ri">${RI[r]}</div><div class="v">${sel[r]}${max?'/'+max[r]:''}</div><div><button data-p="${prefix}" data-r="${r}" data-d="-1">−</button><button data-p="${prefix}" data-r="${r}" data-d="1">+</button></div></div>`).join('')}</div>`;}
+const sumO=o=>RES.reduce((s,r)=>s+o[r],0);
+const zero=()=>({wood:0,brick:0,sheep:0,wheat:0,ore:0});
+
+function humanDiscard(n){return new Promise(res=>{const me=G.players[0],sel=zero();
+  const draw=()=>{const s=sumO(sel);modal(`<h2>Räuber! 🦹</h2><p>Du hast mehr als 7 Karten und musst <b>${n}</b> abwerfen.</p>${counterRow(sel,me.res,'d')}<div class="center"><button class="btn big" id="ok" ${s!==n?'disabled':''}>Abwerfen (${s}/${n})</button></div>`);
+    $('#mc').querySelectorAll('button[data-r]').forEach(b=>b.onclick=()=>{const r=b.dataset.r,d=+b.dataset.d;const v=sel[r]+d;if(v<0||v>me.res[r]||(d>0&&sumO(sel)>=n))return;sel[r]=v;draw();});
+    $('#ok').onclick=()=>{RES.forEach(r=>{me.res[r]-=sel[r];G.bank[r]+=sel[r];});closeModal();res();};};
+  draw();});}
+function chooseRoadOrShip(pid,id,free){return new Promise(res=>{const p=G.players[pid];modal(`<h2>Straße oder Schiff?</h2><p>An dieser Küstenkante geht beides.</p><div class="row"><button class="btn" id="cr" ${p.pieces.road?'':'disabled'}>🛤️ Straße</button><button class="btn" id="cs" ${p.pieces.ship?'':'disabled'}>⛵ Schiff</button></div>`);
+  $('#cr').onclick=()=>{closeModal();placeRoad(pid,id,free);res();};$('#cs').onclick=()=>{closeModal();placeShip(pid,id,free);res();};});}
+function chooseVictim(ids){return new Promise(res=>{modal(`<h2>Wen beklauen? 🦹</h2><p>Ziehe eine zufällige Karte von:</p><div class="row">${ids.map(i=>{const p=G.players[i];return`<button class="btn" style="background:${p.color}" data-i="${i}">${p.name}<small>🃏 ${total(p)} Karten</small></button>`;}).join('')}</div>`);
+  $('#mc').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{closeModal();res(+b.dataset.i);});});}
+
+function showDevModal(){const me=G.players[0],myTurn=G.phase==='main'&&G.cur===0&&!G.busy&&!G.pick;
+  const types=['knight','roadBuilding','yearOfPlenty','monopoly','vp'];let rows='';
+  types.forEach(t=>{const n=me.dev.filter(d=>d===t).length,nn=me.newDev.filter(d=>d===t).length;if(!n&&!nn)return;
+    const can=myTurn&&!G.devPlayed&&n>0&&t!=='vp'&&!(t==='roadBuilding'&&(!me.pieces.road||!validRoads(0).length));
+    rows+=`<div class="devrow"><div class="ic">${DEVI[t]}</div><div class="tx"><b>${DEVN[t]} ×${n+nn}</b><br>${DEVD[t]}${nn&&t!=='vp'?'<br><i>'+nn+'× neu – erst ab nächstem Zug spielbar</i>':''}</div>${t!=='vp'?`<button class="btn purple" data-t="${t}" ${can?'':'disabled'}>Spielen</button>`:''}</div>`;});
+  modal(`<h2>Entwicklungskarten</h2>${rows||'<p>Du hast noch keine Entwicklungskarten. Kaufe welche für 🐑🌾🪨.</p>'}<p class="small">Pro Zug darfst du eine Karte ausspielen (auch vor dem Würfeln). Ritter gespielt: ${me.knights} · Stapel: ${G.deck.length}</p><div class="center"><button class="btn" id="cl">Schließen</button></div>`);
+  $('#cl').onclick=closeModal;
+  $('#mc').querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>{const t=b.dataset.t;closeModal();
+    if(t==='yearOfPlenty')pickResources(2,'Erfindung 🎁','Wähle 2 Rohstoffe aus der Bank:',rs=>act(()=>playDev(0,t,{res:rs})));
+    else if(t==='monopoly')pickResources(1,'Monopol 💰','Welchen Rohstoff forderst du von allen?',rs=>act(()=>playDev(0,t,{res:rs[0]})),true);
+    else act(()=>playDev(0,t));});}
+function pickResources(n,title,txt,cb,ignoreBank,noCancel){const sel=[];
+  const draw=()=>{modal(`<h2>${title}</h2><p>${txt}</p><div class="row">${RES.map(r=>{const left=G.bank[r]-sel.filter(x=>x===r).length;return`<button class="opt ${sel.includes(r)?'sel':''} ${!ignoreBank&&left<=0?'dis':''}" data-r="${r}"><span class="ri">${RI[r]}</span><small>${RN[r]}</small></button>`;}).join('')}</div>
+    <p class="center"><b>${sel.map(r=>RI[r]).join(' ')||'–'}</b></p><div class="center"><button class="btn red" id="cx">Abbrechen</button> <button class="btn" id="rs">Zurücksetzen</button> <button class="btn green" id="ok" ${sel.length!==n?'disabled':''}>OK</button></div>`);
+    $('#cx').onclick=closeModal;if(noCancel)$('#cx').remove();
+    $('#mc').querySelectorAll('.opt').forEach(b=>b.onclick=()=>{if(sel.length<n){sel.push(b.dataset.r);draw();}});
+    $('#rs').onclick=()=>{sel.length=0;draw();};$('#ok').onclick=()=>{closeModal();cb(sel);};};
+  draw();}
+
+function showTrade(tab='bank'){const me=G.players[0];let give=null,get=null;const pg=zero(),pr=zero();let msg='',confirm=null;
+  const draw=()=>{let body='';
+    if(confirm){const c=confirm,fromName=c.kind==='bank'?(c.rt<4?'⚓ Hafen':'🏦 Bank'):`<span class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;border:2px solid #1d1d2b;background:${c.acc.color}"></span> ${c.acc.name}`;
+      modal(`<h2>Handel bestätigen ✋</h2>${c.kind==='pl'?`<p class="center"><b>${c.acc.name} nimmt dein Angebot an!</b></p>`:''}
+        <div class="confirm"><div><small>Du gibst</small><div class="big">${resStr(c.out)}</div></div><div class="arrow">⇄</div><div><small>Du erhältst</small><div class="big">${resStr(c.inc)}</div></div></div>
+        <p class="center small">Handelspartner: ${fromName}</p>
+        <p class="center small">Deine Hand danach: ${RES.map(r=>`${RI[r]}${me.res[r]-(c.out[r]||0)+(c.inc[r]||0)}`).join(' ')}</p>
+        <div class="row"><button class="btn red" id="cno">↩️ Zurück</button><button class="btn big green" id="cyes">✅ Handel abschließen</button></div>`);
+      $('#cno').onclick=()=>{if(c.kind==='pl'){msg=`↩️ Handel mit ${c.acc.name} nicht abgeschlossen.`;}confirm=null;draw();};
+      $('#cyes').onclick=()=>{
+        if(RES.some(r=>(c.out[r]||0)>me.res[r])){msg='❌ Dir fehlen inzwischen Karten.';confirm=null;draw();return;}
+        if(c.kind==='bank'){if(G.bank[c.get]<1){msg='❌ Die Bank hat nichts mehr davon.';confirm=null;draw();return;}
+          me.res[c.give]-=c.rt;G.bank[c.give]+=c.rt;G.bank[c.get]--;me.res[c.get]++;st(0).bankTrades++;G.turnActs++;log(`🏦 Du tauschst ${RI[c.give].repeat(c.rt)} → ${RI[c.get]}`);msg=`✅ Getauscht: ${RI[c.give].repeat(c.rt)} → ${RI[c.get]}`;if(me.res[give]<rateOf(0,give))give=null;get=null;}
+        else{const a=c.acc;if(RES.some(r=>(c.inc[r]||0)>a.res[r])){msg=`❌ ${a.name} hat die Karten nicht mehr.`;confirm=null;draw();return;}
+          RES.forEach(r=>{me.res[r]-=c.out[r]||0;a.res[r]+=c.out[r]||0;a.res[r]-=c.inc[r]||0;me.res[r]+=c.inc[r]||0;});st(0).playerTrades++;st(a.id).playerTrades++;G.turnActs++;
+          log(`🤝 ${a.name} tauscht mit dir: ${resStr(c.out)} → ${resStr(c.inc)}`);msg=`✅ Handel mit ${a.name} abgeschlossen!`;RES.forEach(r=>{pg[r]=0;pr[r]=0;});}
+        confirm=null;renderUI();draw();};
+      return;}
+    if(tab==='bank'){body=`<p class="small">Gib Rohstoffe an die Bank (4:1, mit Hafen 3:1 oder 2:1).</p><p><b>Du gibst:</b></p><div class="row">${RES.map(r=>{const rt=rateOf(0,r);return`<button class="opt ${give===r?'sel':''} ${me.res[r]<rt?'dis':''}" data-g="${r}"><span class="ri">${RI[r]}</span><small>${rt}:1 (${me.res[r]})</small></button>`;}).join('')}</div>
+      <p><b>Du bekommst:</b></p><div class="row">${RES.map(r=>`<button class="opt ${get===r?'sel':''} ${G.bank[r]<1||r===give?'dis':''}" data-k="${r}"><span class="ri">${RI[r]}</span><small>Bank ${G.bank[r]}</small></button>`).join('')}</div>
+      <div class="center"><button class="btn green" id="go" ${give&&get?'':'disabled'}>Tauschen</button></div>`;}
+    else{body=`<p class="small">Mache den Mitspielern ein Angebot.</p><p><b>Du gibst:</b></p>${counterRow(pg,me.res,'g')}<p><b>Du willst:</b></p>${counterRow(pr,null,'w')}
+      <div class="center"><button class="btn green" id="offer" ${sumO(pg)&&sumO(pr)?'':'disabled'}>Angebot machen</button></div>`;}
+    modal(`<h2>Handel 🤝</h2><div class="tabs"><button class="btn ${tab==='bank'?'on':''}" id="tb">🏦 Bank/Hafen</button><button class="btn ${tab==='pl'?'on':''}" id="tp">👥 Spieler</button></div>${body}<div class="result">${msg}</div><div class="center"><button class="btn" id="cl">Schließen</button></div>`);
+    $('#cl').onclick=()=>{closeModal();renderUI();};$('#tb').onclick=()=>{tab='bank';msg='';draw();};$('#tp').onclick=()=>{tab='pl';msg='';draw();};
+    $('#mc').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{give=b.dataset.g;if(get===give)get=null;draw();});
+    $('#mc').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{get=b.dataset.k;draw();});
+    $('#mc').querySelectorAll('button[data-p]').forEach(b=>b.onclick=()=>{const o=b.dataset.p==='g'?pg:pr,r=b.dataset.r,v=o[r]+(+b.dataset.d);if(v<0||(o===pg&&v>me.res[r])||v>9)return;o[r]=v;if(o===pg&&v>0)pr[r]=0;if(o===pr&&v>0)pg[r]=0;draw();});
+    const go=$('#go');if(go)go.onclick=()=>{const rt=rateOf(0,give);msg='';confirm={kind:'bank',give,get,rt,out:{[give]:rt},inc:{[get]:1}};draw();};
+    const of=$('#offer');if(of)of.onclick=()=>{const bots=shuffle(G.players.filter(p=>p.bot));const acc=bots.find(b=>botAccept(b,pg,pr));
+      if(acc){msg='';confirm={kind:'pl',acc,out:{...pg},inc:{...pr}};}
+      else msg='❌ Niemand nimmt dein Angebot an.';draw();};};
+  draw();}
+
+/* ---- Spielende: Ergebnis, Statistik, Feedback ---- */
+const PCOL=p=>p.color==='#f4f1e8'?'#9c967f':p.color;
+function diceSVG(){const r=G.stats.rolls,n=r.reduce((a,b)=>a+b,0),pr=k=>(6-Math.abs(7-k))/36;
+  const mx=Math.max(1,...r.slice(2),...[2,3,4,5,6,7,8,9,10,11,12].map(k=>n*pr(k)));let g='';
+  for(let k=2;k<=12;k++){const x=8+(k-2)*28,h=r[k]/mx*100,y=118-h,e=118-n*pr(k)/mx*100,col=k===7?'#ff8a80':(k===6||k===8)?'#ffd23f':'#8ecdf7';
+    g+=`<rect x="${x}" y="${y}" width="22" height="${Math.max(h,0.5)}" rx="3" fill="${col}" stroke="#1d1d2b" stroke-width="2"/>`+
+      `<line x1="${x-2}" x2="${x+24}" y1="${e}" y2="${e}" stroke="#d62d20" stroke-width="2" stroke-dasharray="4 2"/>`+
+      `<text x="${x+11}" y="${y-4}" text-anchor="middle" font-size="11" font-weight="700">${r[k]}</text>`+
+      `<text x="${x+11}" y="134" text-anchor="middle" font-size="12" font-weight="700" fill="${k===6||k===8||k===7?'#d62d20':'#1d1d2b'}">${k}</text>`;}
+  return`<svg viewBox="0 0 318 140" width="100%" style="font-family:Fredoka,sans-serif">${g}</svg>`;}
+function vpSVG(){const h=G.stats.vpHist;if(h.length<2)return'';const W=300,Hh=130,T_=G.target||10,mx=Math.max(T_,...h.flat());
+  const X=i=>22+i*(W-30)/(h.length-1),Y=v=>Hh-14-v/mx*(Hh-24);let g='';
+  [0,5,T_].forEach(v=>g+=`<line x1="22" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v===T_?'#d62d20':'#d9c79a'}" stroke-dasharray="3 3"/><text x="16" y="${Y(v)+4}" font-size="10" text-anchor="end">${v}</text>`);
+  G.players.forEach(p=>{const pts=h.map((r,i)=>X(i)+','+Y(r[p.id])).join(' ');g+=`<polyline points="${pts}" fill="none" stroke="#1d1d2b" stroke-width="${p.id===0?6:5}" stroke-linejoin="round"/><polyline points="${pts}" fill="none" stroke="${p.color}" stroke-width="${p.id===0?3.5:2.5}" stroke-linejoin="round"/>`;});
+  g+=`<text x="${W/2}" y="${Hh}" font-size="10" text-anchor="middle">Runde 0 – ${h.length-1}</text>`;
+  return`<svg viewBox="0 0 ${W} ${Hh+4}" width="100%" style="font-family:Fredoka,sans-serif">${g}</svg>`;}
+function vpParts(p){let set=0,city=0;G.verts.forEach(v=>{if(v.owner===p.id){if(v.type==='city')city+=2;else set++;}});
+  return{set,city,road:G.longest===p.id?2:0,army:G.army===p.id?2:0,isl:2*((p.islands||[]).length),cards:p.dev.concat(p.newDev).filter(d=>d==='vp').length};}
+function vpTable(){const rows=[['🏠 Siedlungen','set'],['🏰 Städte','city'],['🛤️ Längste Handelsstraße','road'],['⚔️ Größte Rittermacht','army'],...(G.sea?[['🏝️ Neue Inseln','isl']]:[]),['⭐ Siegpunktkarten','cards']];
+  const parts=G.players.map(vpParts);
+  return`<table class="stt"><tr><th></th>${G.players.map(p=>`<th><span class="dot" style="background:${p.color}"></span>${p.name}</th>`).join('')}</tr>
+    ${rows.map(([l,k])=>`<tr${k==='cards'?' class="vpc"':''}><td>${l}</td>${parts.map(x=>`<td>${x[k]||'–'}</td>`).join('')}</tr>`).join('')}
+    <tr class="tot"><td>Summe</td>${G.players.map(p=>`<td>${vp(p,false)}</td>`).join('')}</tr></table>`;}
+function statsTable(){const rows=[['🎁 Rohstoffe erhalten',s=>s.produced],['🦹 Vom Räuber blockiert',s=>s.blocked],['🫳 Karten geklaut',s=>s.stolen],['😩 Beklaut worden',s=>s.stolenFrom],
+  ['🗑️ Abgeworfen bei 7',s=>s.discarded],['🛤️ Straßen gebaut',s=>s.built.road],['🏠 Siedlungen gebaut',s=>s.built.settlement],['🏰 Städte gebaut',s=>s.built.city],...(G.sea?[['⛵ Schiffe gebaut',s=>s.built.ship||0]]:[]),
+  ['📜 Karten gekauft',s=>s.devBought],['🃏 Karten gespielt',s=>s.devPlayed],['🏦 Banktausch',s=>s.bankTrades],['🤝 Spielertausch',s=>s.playerTrades],['🎲 Sieben gewürfelt',s=>s.sevens],['📊 Start-Chancen',s=>s.startPips]];
+  const best=f=>Math.max(...G.stats.p.map(f));
+  return`<table class="stt"><tr><th></th>${G.players.map(p=>`<th><span class="dot" style="background:${p.color}"></span>${p.name}</th>`).join('')}</tr>${rows.map(([l,f])=>`<tr><td>${l}</td>${G.stats.p.map(s=>`<td class="${f(s)===best(f)&&f(s)>0?'hi':''}">${f(s)}</td>`).join('')}</tr>`).join('')}</table>`;}
+function feedback(winner){const me=st(0),P=G.players[0],bots=[1,2,3].map(st),avg=f=>bots.reduce((a,b)=>a+f(b),0)/3,good=[],tips=[];
+  const order=[...G.players].sort((a,b)=>vp(b,false)-vp(a,false)),rank=order.findIndex(p=>p.id===0)+1,myVP=vp(P,false);
+  const sp=me.startPips,asp=avg(b=>b.startPips);
+  if(false)good.push(`Starke Startaufstellung: ${sp} Chancen-Punkte (Gegner Ø ${asp.toFixed(1)}).`);
+  else if(false)tips.push(`Deine Startsiedlungen brachten nur ${sp} Chancen-Punkte (Gegner Ø ${asp.toFixed(1)}). Setze auf 6, 8, 5 und 9 – die Punkte unter den Zahlen zeigen, wie oft sie fallen.`);
+  const pr=me.produced,apr=avg(b=>b.produced);
+  if(pr>=apr*1.15)good.push(`Top-Ertrag: ${pr} Rohstoffe erhalten (Gegner Ø ${apr.toFixed(0)}).`);
+  else if(pr<apr*0.85)tips.push(`Nur ${pr} Rohstoffe erhalten (Gegner Ø ${apr.toFixed(0)}). Mehr Siedlungen und frühe Städte steigern den Ertrag deutlich.`);
+  const prod=production(0),miss=RES.filter(r=>!prod[r]);
+  if(!miss.length)good.push('Zugang zu allen fünf Rohstoffen – gute Streuung.');
+  else{const hasH=G.verts.some(v=>v.owner===0&&v.harbor);tips.push(`Dir fehlte ${miss.map(r=>RI[r]+' '+RN[r]).join(', ')}. ${hasH?'Nutze deine Häfen gezielt, um das auszugleichen.':'Ein Hafen oder eine Siedlung an diesen Feldern hätte geholfen.'}`);}
+  if(me.discarded>=4)tips.push(`${me.discarded} Karten bei einer 7 abgeworfen. Halte höchstens 7 Karten auf der Hand – vorher bauen oder tauschen.`);
+  else if(G.stats.rolls[7]>=3&&me.discarded===0)good.push('Keine einzige Karte durch die 7 verloren – gutes Handmanagement.');
+  if(me.built.city>=2)good.push(`${me.built.city} Städte gebaut – doppelter Ertrag zahlt sich aus.`);
+  else if(me.built.city===0)tips.push('Keine Stadt gebaut. Städte verdoppeln den Ertrag und brauchen keinen neuen Bauplatz – sammle 🌾🌾🪨🪨🪨.');
+  const tr=me.bankTrades+me.playerTrades;
+  if(tr===0)tips.push('Du hast nie getauscht. Bank, Häfen und Mitspieler bringen dich oft eine Runde schneller ans Ziel.');
+  else if(tr>=4)good.push(`Aktiver Händler: ${tr} Tauschgeschäfte.`);
+  if(me.devBought===0&&G.stats.turns>=24)tips.push('Keine Entwicklungskarten gekauft. Ritter halten den Räuber fern und können die Größte Rittermacht (+2) bringen.');
+  if(G.army===0)good.push('Größte Rittermacht erobert (+2 Punkte).');
+  if(G.longest===0)good.push('Längste Handelsstraße gesichert (+2 Punkte).');
+  const turns=me.turns||1;if(turns>=6&&me.idleTurns/turns>0.45)tips.push(`In ${me.idleTurns} von ${turns} Zügen hast du weder gebaut noch getauscht. Plane Tauschgeschäfte, damit kein Zug verpufft.`);
+  const left=total(P);if(left>=6&&winner.id!==0)tips.push(`Am Ende lagen noch ${left} ungenutzte Karten auf deiner Hand.`);
+  if(me.blocked>=5)tips.push(`Der Räuber hat dir ${me.blocked} Rohstoffe blockiert. Ein Ritter vor dem Würfeln vertreibt ihn sofort.`);
+  if(me.stolen>=3)good.push(`${me.stolen} Karten erfolgreich geklaut.`);
+  const title=rank===1?'👑 Inselkönig':myVP>=8?'🔥 Hartnäckiger Herausforderer':myVP>=6?'🏠 Solider Siedler':'🌱 Siedler-Lehrling';
+  if(rank===1&&G.diff!=='hard')tips.push(`Du hast auf „${D().n}“ gewonnen – probier als Nächstes eine höhere Gegner-Stärke!`);
+  if(rank>1&&G.diff==='hard'&&myVP>=7)good.push('Gegen „Schwer“ knapp dran – starke Leistung!');
+  return{rank,title,myVP,good,tips:tips.slice(0,5)};}
+function setupAnalysis(){const L=G.setupLog||[];const mine=L.filter(l=>l.pid===0);if(mine.length<2)return null;
+  const tileStr=t=>t.map(([ter,n])=>`${ter==='gold'?'✨':RI[T2R[ter]]}${n}`).join(' ')||'–';
+  const pct=l=>l.of>1?1-(l.rank-1)/(l.of-1):1;
+  const resAll=new Set();mine.forEach(l=>l.tiles.forEach(([t])=>resAll.add(t==='gold'?'gold':T2R[t])));
+  const covered=RES.filter(r=>resAll.has(r)),miss=RES.filter(r=>!resAll.has(r)),gold=resAll.has('gold');
+  const nums=mine.flatMap(l=>l.tiles.map(t=>t[1])),dupN=[...new Set(nums.filter((n,i)=>nums.indexOf(n)!==i))];
+  const pipsMe=mine.reduce((a,l)=>a+l.pips,0);
+  const pipsBy=[0,1,2,3].map(id=>L.filter(l=>l.pid===id).reduce((a,l)=>a+l.pips,0));const rankP=1+pipsBy.filter(x=>x>pipsMe).length;const avgBots=(pipsBy[1]+pipsBy[2]+pipsBy[3])/3;
+  const roadQ=l=>!l.road?0.5:l.road.score<=0?0:(l.road.rank===1?1:l.road.rank===2?0.6:0.3);
+  const cov=Math.min(5,covered.length+(gold?1:0))/5;
+  const ratio=avgBots?pipsMe/avgBots:1,pipsPts=Math.max(0,Math.min(20,(ratio-0.7)/0.45*20));
+  let score=mine.reduce((a,l)=>a+pct(l),0)/mine.length*40+mine.reduce((a,l)=>a+roadQ(l),0)/mine.length*15+cov*15+(dupN.length?0:10)-(dupN.length>1?5:0)+pipsPts;
+  score=Math.max(0,Math.min(100,Math.round(score)));
+  const stars=Math.max(1,Math.min(5,Math.round(score/20))),label=score>=85?'Hervorragend':score>=70?'Gut':score>=50?'Solide':score>=35?'Ausbaufähig':'Schwach';
+  const cards=mine.map(l=>{const top=Math.max(1,Math.round((l.rank/l.of)*100));
+    let sett=`<b>${l.n}. Siedlung:</b> ${tileStr(l.tiles)}${l.harbor?` · ${l.harbor==='any'?'⚓ 3:1':RI[l.harbor]+' 2:1'}-Hafen`:''}<br><span class="small">${l.pips} Chancen-Punkte · Platz ${l.rank} von ${l.of} freien Bauplätzen (Top ${top} %)</span>`;
+    if(l.rank===1)sett+=` ✅<br><span class="small">Das war der beste verfügbare Platz.</span>`;
+    else if(l.best-l.score>=2)sett+=`<br><span class="small">💡 Besser gewesen: ${tileStr(l.bestTiles)}</span>`;
+    let road='';if(l.road){const r=l.road,tg=r.target>=0?G.verts[r.target]:null;
+      const fate=!tg?'':tg.owner===0?' → später selbst bebaut ✅':tg.owner>0?` → ${G.players[tg.owner].name} war schneller`:' → Platz blieb ungenutzt';
+      road=`<br>🛤️ <b>Straße:</b> ${r.score<=0?'führt zu keinem freien Bauplatz 😕':r.rank===1?`zeigt in die beste Richtung (${r.of} Möglichkeiten)`:`Richtung ${r.rank} von ${r.of} – eine andere Richtung hätte zu einem besseren Bauplatz geführt`}${fate}`;}
+    return`<div class="devrow" style="display:block;font-size:13px">${sett}${road}</div>`;}).join('');
+  const notes=[];
+  notes.push(`Rohstoffe am Start: ${covered.map(r=>RI[r]).join(' ')}${gold?' ✨':''}${miss.length?` – es fehlte ${miss.map(r=>RI[r]+' '+RN[r]).join(', ')}`:' – alle fünf abgedeckt 👍'}`);
+  if(miss.includes('wood')||miss.includes('brick'))notes.push('Ohne Holz oder Lehm am Start kommst du schwer an Straßen und neue Siedlungen – ein passender Hafen oder Tauschen wird dann Pflicht.');
+  if(miss.includes('ore')&&miss.includes('wheat'))notes.push('Ohne Erz und Getreide fehlen dir Städte und Entwicklungskarten im späteren Spiel.');
+  notes.push(dupN.length?`Doppelte Zahl ${dupN.join(', ')}: Dein Ertrag kommt dann in Schüben – verschiedene Zahlen sorgen für gleichmäßigere Erträge.`:`${new Set(nums).size} verschiedene Zahlen – gute Streuung, du erhältst regelmäßig Rohstoffe.`);
+  notes.push(`Startertrag ${pipsMe} Chancen-Punkte – Platz ${rankP} von 4 (Gegner Ø ${avgBots.toFixed(1)}). Das entspricht etwa ${(pipsMe/36).toFixed(1)} Rohstoffen pro Wurf.`);
+  return{score,stars,label,cards,notes};}
+function showWin(p){const sa=setupAnalysis(),fb=feedback(p),r=G.stats.rolls,n=r.reduce((a,b)=>a+b,0);
+  const most=[2,3,4,5,6,7,8,9,10,11,12].reduce((a,k)=>r[k]>r[a]?k:a,7),least=[2,3,4,5,6,7,8,9,10,11,12].reduce((a,k)=>r[k]<r[a]?k:a,7);
+  const rows=[...G.players].sort((a,b)=>vp(b,false)-vp(a,false)).map((x,i)=>`<div class="score" style="border-left:10px solid ${x.color}"><span>${i+1}. ${x.name}${x.id===p.id?' 🏆':''}</span><span>${vp(x,false)} ⭐${vpParts(x).cards?` <small style="font-weight:500">(davon 📜${vpParts(x).cards})</small>`:''}</span></div>`).join('');
+  const myRes=RES.map(k=>`<span class="pill">${RI[k]} ${st(0).gained[k]}</span>`).join('');
+  const tabs={
+    res:`<p class="center"><b>${p.id===0?'Glückwunsch – du hast die Insel erobert! 🎉':p.name+' hat '+(G.target||10)+' Siegpunkte erreicht.'}</b></p>${rows}
+      <p class="small center">${G.stats.turns} Züge · ${G.stats.vpHist.length-1} Runden · Gegner: ${D().i} ${D().n} · Karte: ${MAPS[G.mapType]?.n||''}</p>
+      <h3>Siegpunkte-Verlauf</h3>${vpSVG()}`,
+    stats:`<h3>🎲 Würfelverteilung (${n} Würfe)</h3>${diceSVG()}
+      <p class="small center">Balken = tatsächlich · <span style="color:#d62d20">– – –</span> = statistisch erwartet<br>Am häufigsten: <b>${most}</b> (${r[most]}×) · am seltensten: <b>${least}</b> (${r[least]}×) · Sieben: ${r[7]}× (erwartet ${(n/6).toFixed(1)})</p>
+      <h3>⭐ Siegpunkte nach Herkunft</h3><div style="overflow-x:auto">${vpTable()}</div>
+      <h3>Deine Rohstoffe aus Würfen</h3><div class="row">${myRes}</div>
+      <h3>Alle Spieler</h3><div style="overflow-x:auto">${statsTable()}</div>`,
+    fb:`<div class="center"><div class="grade">${fb.title}</div><p class="small">Platz ${fb.rank} von 4 · ${fb.myVP} Siegpunkte</p></div>
+      ${sa?`<h3>🏁 Deine Startaufstellung</h3><div class="center"><div style="font-size:20px">${'⭐'.repeat(sa.stars)}${'☆'.repeat(5-sa.stars)}</div><p class="small"><b>${sa.label}</b> · ${sa.score} von 100 Punkten</p></div>${sa.cards}<ul class="fb">${sa.notes.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p class="small">Für diese Partie liegen keine Daten zur Startaufstellung vor (z. B. alter Spielstand).</p>'}
+      <h3 style="margin-top:14px">🎯 Dein Spielverlauf</h3>
+      ${fb.good.length?`<h3>✅ Das lief gut</h3><ul class="fb">${fb.good.map(t=>`<li>${t}</li>`).join('')}</ul>`:''}
+      ${fb.tips.length?`<h3>💡 Tipps fürs nächste Spiel</h3><ul class="fb">${fb.tips.map(t=>`<li>${t}</li>`).join('')}</ul>`:'<p>Kaum etwas zu verbessern – stark gespielt!</p>'}`};
+  let tab='res';
+  const draw=()=>{modal(`<h1>${p.id===0?'SIEG!':'Vorbei!'}</h1>
+    <div class="tabs"><button class="btn ${tab==='res'?'on':''}" data-tab="res">🏆 Ergebnis</button><button class="btn ${tab==='stats'?'on':''}" data-tab="stats">📊 Statistik</button><button class="btn ${tab==='fb'?'on':''}" data-tab="fb">💬 Feedback</button></div>
+    ${tabs[tab]}<div class="center" style="margin-top:10px"><button class="btn" id="cls">Brett ansehen</button> <button class="btn big green" id="ng">🔄 Neues Spiel</button></div>`);
+    $('#mc').querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;draw();$('#mc').scrollTop=0;});
+    $('#ng').onclick=()=>{closeModal();startScreen();};$('#cls').onclick=closeModal;};
+  G.showWin=()=>showWin(p);draw();}
+function showPersona(i){const p=G.players[i];if(!p)return;const x=PERSONAS.find(y=>y.k===p.persona);
+  modal(`<h2>${x?x.e+' '+p.name:'Du'}</h2>${x?`<p><b>${x.t}</b></p><p>${x.d}</p>`:'<p>Das bist du. 🙂</p>'}
+  <div class="score"><span>Siegpunkte (sichtbar)</span><span>${vp(p,i!==0)} ⭐</span></div><div class="score"><span>Karten auf der Hand</span><span>🃏 ${total(p)}</span></div>
+  <div class="score"><span>Entwicklungskarten</span><span>📜 ${p.dev.length+p.newDev.length}</span></div><div class="score"><span>Gespielte Ritter</span><span>⚔️ ${p.knights}</span></div><div class="score"><span>Längste Straße</span><span>🛤️ ${p.roadLen}</span></div>
+  <div class="center" style="margin-top:8px"><button class="btn" id="cl">Schließen</button></div>`);$('#cl').onclick=closeModal;}
+function showHelp(){modal(`<h2>Regeln kurz</h2>
+  <p>Wer zuerst <b>10 Siegpunkte</b> (Seefahrer: 13) in seinem Zug hat, gewinnt. Siedlung = 1, Stadt = 2, Längste Handelsstraße (ab 5) = 2, Größte Rittermacht (ab 3 Rittern) = 2, Siegpunktkarte = 1.</p>
+  <table class="cost"><tr><td>🛤️ Straße</td><td>🌲🧱</td></tr><tr><td>🏠 Siedlung</td><td>🌲🧱🐑🌾</td></tr><tr><td>🏰 Stadt</td><td>🌾🌾🪨🪨🪨</td></tr><tr><td>📜 Entwicklungskarte</td><td>🐑🌾🪨</td></tr></table>
+  <p><b>Ablauf:</b> Würfeln → Rohstoffe für alle → Handeln → Bauen. Zwischen zwei Siedlungen müssen immer mindestens zwei Kanten liegen (Abstandsregel).</p>
+  <p><b>7 gewürfelt:</b> Wer mehr als 7 Karten hat, wirft die Hälfte ab. Dann versetzt du den Räuber und ziehst einem Nachbarn eine Karte. Das Feld mit dem Räuber bringt nichts.</p>
+  <p><b>Handel:</b> Bank 4:1, an einem ⚓-Hafen 3:1, an einem Spezialhafen 2:1. Oder biete den Mitspielern etwas an.</p>
+  <p><b>⛵ Seefahrer-Modus:</b> Gespielt wird bis <b>13 Punkte</b>. Gestartet wird auf der Hauptinsel (Archipel: auf einer der zwei Startinseln). Auf der Karte „Nebel der Neuen Welt“ sind die Felder im Norden und Süden verdeckt: Baust du eine Straße oder ein Schiff daneben, wird das Feld aufgedeckt – ist es Land, bekommst du sofort einen passenden Rohstoff (bei Gold den, von dem du am wenigsten hast). Schiffe (🌲🐑) fahren auf Kanten am oder im Meer und verbinden sich nur untereinander oder über eine eigene Siedlung mit Straßen. Einmal pro Zug darfst du ein Schiff am offenen Ende versetzen (nicht das gerade gebaute). Die erste eigene Siedlung auf jeder neuen Insel bringt <b>+2 Punkte</b>. Goldflüsse ✨ liefern einen Rohstoff nach Wahl. Bei einer 7 oder einem Ritter versetzt du entweder den Räuber oder den Piraten 🏴‍☠️ – der Pirat blockiert Schiffsbau und -versetzen an seinem Feld und beklaut Schiffseigner dort. Schiffe zählen zur Längsten Handelsstraße.</p>
+  <p><b>🤝 Handel der Gegner:</b> Am Zug schlagen Gegner ab und zu einen Tausch vor – zuerst dir, lehnst du ab, den anderen Mitspielern. Auf <i>Leicht</i> sind die Angebote oft großzügig und die Gegner tauschen nicht untereinander, auf <i>Schwer</i> fordern sie öfter mehr, als sie geben, und helfen sich gegenseitig.</p>
+  <p><b>Die 10 Mitspieler</b> (3 werden pro Partie gelost – tippe im Spiel auf einen Spieler für Details):</p>
+  <div style="font-size:12.5px;line-height:1.35">${PERSONAS.map(x=>`<div style="margin:3px 0">${x.e} <b>${x.name}</b> – ${x.t}: ${x.d}</div>`).join('')}</div>
+  <p><b>Bedienung:</b> Ziehen = verschieben, zwei Finger = zoomen, 🎯 = zentrieren.</p>
+  <p class="small">Inselsiedler ist eine unabhängige Umsetzung der klassischen Siedler-Regeln (19 Felder, 18 Zahlenchips, 9 Häfen, 25 Entwicklungskarten).</p>
+  <div class="center"><button class="btn" id="cl">Verstanden</button></div>`);$('#cl').onclick=closeModal;}
+/* ---- Speichern / Laden ---- */
+const SKIP=new Set(['pick','flash','robAnim','prevHand','t0','busy','gen','decor']);
+const canSave=()=>G&&G.phase==='main'&&G.cur===0&&!G.busy&&!G.pick;
+const serialize=()=>JSON.stringify(G,(k,v)=>SKIP.has(k)?undefined:v);
+function readSave(){try{const r=localStorage.getItem(SAVE_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
+function saveGame(silent){if(!canSave()){if(!silent)toast('Speichern geht nur in deinem Zug');return false;}
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify({t:Date.now(),g:JSON.parse(serialize())}));if(!silent)toast('💾 Spiel gespeichert',false,1400);return true;}
+  catch(e){if(!silent)toast('Browser-Speicher nicht verfügbar – nutze den Code');return false;}}
+function restore(g){if(!g||!g.hexes||!g.players)throw new Error('ungültig');
+  g.hexes.forEach(h=>h.decor=makeDecor(h));if(!g.stats)g.stats=initStats();if(!g.stats.vpHist.length)g.stats.vpHist=[];g.diff=g.diff||'medium';g.turnActs=g.turnActs||0;g.target=g.target||10;g.startIsl=g.startIsl||[0];g.players.forEach(p=>{if(p.id&&!p.w){const x=PERSONAS.find(y=>y.name===p.name);p.w=x?{...x.w}:{};p.persona=x?x.k:null;p.emo=x?x.e:'';}});g.pirate=g.pirate??-1;g.edges.forEach(e=>{if(e.owner>=0&&!e.kind)e.kind='road';});g.players.forEach(p=>{p.islands=p.islands||[];if(p.pieces.ship==null)p.pieces.ship=15;});
+  G=Object.assign(g,{pick:null,busy:false,flash:null,robAnim:null,prevHand:null,gen:(G?G.gen:0)+1});
+  closeModal();$('#modal').classList.remove('bottom');userCam=false;fitCam();staticDirty=true;renderUI();renderLog();
+  log('📂 Spielstand geladen.');toast('Weiter geht’s – du bist dran!',false,1800);}
+async function b64z(str){const bytes=new TextEncoder().encode(str);
+  if(window.CompressionStream){const cs=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));const buf=new Uint8Array(await new Response(cs).arrayBuffer());let b='';buf.forEach(x=>b+=String.fromCharCode(x));return'Z'+btoa(b);}
+  let b='';bytes.forEach(x=>b+=String.fromCharCode(x));return'P'+btoa(b);}
+async function unb64z(code){code=code.trim();const raw=atob(code.slice(1)),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+  if(code[0]==='Z'){const ds=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(ds).text();}
+  return new TextDecoder().decode(bytes);}
+const fmtT=t=>new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function showMenu(){const sv=readSave(),ok=canSave();
+  modal(`<h2>Menü 💾</h2>
+  <div class="row"><button class="btn green" id="mSave" ${ok?'':'disabled'}>💾 Speichern</button><button class="btn blue" id="mLoad" ${sv?'':'disabled'}>📂 Laden${sv?'<small>'+fmtT(sv.t)+'</small>':''}</button></div>
+  ${ok?'':'<p class="small center">Speichern ist in deinem Zug möglich (automatisch passiert es dann auch).</p>'}
+  <p><b>Spielstand als Code</b> – zum Sichern oder für ein anderes Gerät:</p>
+  <textarea id="mCode" placeholder="Code hier einfügen…"></textarea>
+  <div class="row"><button class="btn" id="mCopy" ${ok?'':'disabled'}>📋 Code erzeugen</button><button class="btn" id="mPaste">📥 Code laden</button></div>
+  <div class="result" id="mMsg"></div>
+  <div class="row"><button class="btn red" id="mNew">🔄 Neues Spiel</button><button class="btn" id="cl">Schließen</button></div>`);
+  const msg=t=>$('#mMsg').textContent=t;
+  $('#cl').onclick=closeModal;
+  $('#mSave').onclick=()=>{if(saveGame(false))closeModal();};
+  $('#mLoad').onclick=()=>{try{restore(readSave().g);}catch(e){msg('❌ Spielstand defekt.');}};
+  $('#mCopy').onclick=async()=>{const code=await b64z(serialize());const ta=$('#mCode');ta.value=code;ta.select();
+    try{await navigator.clipboard.writeText(code);msg('✅ Code kopiert ('+Math.round(code.length/1024)+' KB)');}catch(e){msg('Code markiert – bitte manuell kopieren.');}};
+  $('#mPaste').onclick=async()=>{try{const g=JSON.parse(await unb64z($('#mCode').value));restore(g);saveGame(true);}catch(e){msg('❌ Code ungültig.');}};
+  $('#mNew').onclick=()=>{startScreen();};}
+
+function startScreen(){
+  if(G&&G.phase!=='intro'){newGame(G.mapType);}G.phase='intro';renderUI();
+  const sv=readSave();let type=G.mapType||'standard',diff=G.diff||'medium',opps=G.players.slice(1).map(x=>x.persona).filter(Boolean);
+  const draw=()=>{$('#modal').classList.add('bottom');modal(`<h1 style="font-size:38px">INSELSIEDLER</h1>
+    ${sv?`<div class="center"><button class="btn big blue" id="cont">▶ Fortsetzen<small>Gespeichert ${fmtT(sv.t)}</small></button></div><p class="center small">– oder neues Spiel –</p>`:''}
+    <p style="margin:4px 0"><b>Spielmodus:</b></p>
+    <div class="diffs" style="grid-template-columns:1fr 1fr"><button class="opt ${!isSeaMap(type)?'sel':''}" data-mode="classic"><span class="ri">🏝️</span>Klassisch</button><button class="opt ${isSeaMap(type)?'sel':''}" data-mode="sea"><span class="ri">⛵</span>Seefahrer</button></div>
+    <p style="margin:6px 0 2px"><b>Karte wählen</b> (Vorschau im Hintergrund):</p>
+    ${isSeaMap(type)?'<p class="small center" style="margin:0 0 4px">Ziel: 13 Punkte · +2 für jede neu besiedelte Insel</p>':''}
+    <div class="maps">${Object.entries(MAPS).filter(([,m])=>!!m.sea===isSeaMap(type)).map(([k,m])=>`<button class="opt ${k===type?'sel':''}" data-m="${k}">${m.n}<small>${m.d}</small></button>`).join('')}</div>
+    <p style="margin:6px 0 2px"><b>Gegner-Stärke:</b></p>
+    <div class="diffs">${Object.entries(DIFF).map(([k,d])=>`<button class="opt ${k===diff?'sel':''}" data-d="${k}"><span class="ri">${d.i}</span>${d.n}</button>`).join('')}</div>
+    <p class="small center" style="margin:2px 0 4px">${DIFF[diff].d}</p>
+    <p style="margin:6px 0 2px"><b>Deine Gegner</b> (3 von 10 zufällig gelost):</p>
+    <div class="opps">${opps.map(k=>{const x=PERSONAS.find(y=>y.k===k);return`<div class="opp"><span class="ri">${x.e}</span><b>${x.name}</b><small>${x.t}</small></div>`;}).join('')}</div>
+    <div class="center"><button class="btn" id="reopp" style="font-size:12px;padding:4px 10px">🎲 Andere Gegner losen</button></div>
+    <div class="row">${type!=='standard'?'<button class="btn" id="shuf">🔀 Neu mischen</button>':''}<button class="btn big green" id="go">▶ Spiel starten</button></div>
+    <div class="center"><button class="btn" id="hp">❔ Regeln</button></div>`);
+    $('#mc').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{type=b.dataset.m;newGame(type,diff,opps);G.phase='intro';renderUI();draw();});
+    $('#mc').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{const m=b.dataset.mode;const nt=m==='sea'?(isSeaMap(type)?type:'sea'):(isSeaMap(type)?'standard':type);if(nt!==type){type=nt;newGame(type,diff,opps);G.phase='intro';renderUI();}draw();});
+    $('#mc').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{diff=b.dataset.d;G.diff=diff;draw();});
+    $('#reopp').onclick=()=>{opps=shuffle(PERSONAS.map(x=>x.k)).slice(0,3);G.players.slice(1).forEach((pl,i)=>{const x=PERSONAS.find(y=>y.k===opps[i]);pl.name=x.name;pl.persona=x.k;pl.emo=x.e;pl.w={...x.w};});renderUI();draw();};
+    const sh=$('#shuf');if(sh)sh.onclick=()=>{newGame(type,diff,opps);G.phase='intro';renderUI();};
+    $('#go').onclick=()=>{$('#modal').classList.remove('bottom');closeModal();newGame(type,diff,opps);runSetup(G.gen);};
+    $('#hp').onclick=()=>{$('#modal').classList.remove('bottom');showHelp();};
+    const ct=$('#cont');if(ct)ct.onclick=()=>{try{restore(sv.g);}catch(e){toast('Spielstand defekt');}};};
+  draw();}
+function startGame(){newGame();runSetup(G.gen);}
+
+$('#bHelp').onclick=showHelp;
+$('#bFit').onclick=()=>fitCam();
+$('#bMenu').onclick=showMenu;
+
+newGame('standard');G.phase='intro';renderUI();startScreen();
+</script>
+</body>
+</html>
